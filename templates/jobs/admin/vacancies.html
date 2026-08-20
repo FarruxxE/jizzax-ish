@@ -1,0 +1,47 @@
+{% extends 'jobs/admin/_base.html' %}
+{% block title %}Vakansiyalar — Boshqaruv{% endblock %}
+{% block admin_title %}Vakansiyalar ({{ vacancies.paginator.count }}){% endblock %}
+{% block admin_content %}
+
+<form method="get" class="flex gap-3 mb-6">
+    <input type="text" name="q" value="{{ query }}" placeholder="Qidirish..." class="flex-1 max-w-sm rounded-xl border border-ink-900/10 px-4 py-2.5 text-sm">
+    <button type="submit" class="px-5 py-2.5 rounded-xl bg-ink-950 text-white text-sm font-semibold">Qidirish</button>
+</form>
+
+<div class="space-y-2">
+    {% for v in vacancies %}
+    <div class="flex flex-wrap items-center gap-3 rounded-xl bg-white p-4 border border-ink-900/5">
+        <span class="text-xl">{{ v.category.icon }}</span>
+        <div class="flex-1 min-w-0">
+            <a href="{{ v.get_absolute_url }}" class="text-sm font-bold text-ink-900 hover:text-brand-600">{{ v.title }}</a>
+            <p class="text-xs text-ink-500">{{ v.company_name }}{% if v.posted_by %} · @{{ v.posted_by.username }}{% else %} · anonim{% endif %} · {{ v.created_at|date:"d.m.Y" }}</p>
+        </div>
+        <span class="px-2.5 py-1 rounded-full text-xs font-bold {% if v.status == 'ACTIVE' %}bg-teal-50 text-teal-700{% else %}bg-ink-900/5 text-ink-500{% endif %}">{{ v.get_status_display }}</span>
+        <form method="post" action="{% url 'jobs:admin_toggle_vacancy' v.slug %}">
+            {% csrf_token %}
+            <button type="submit" class="px-3 py-2 rounded-lg border border-ink-900/10 text-xs font-semibold text-ink-700 hover:bg-ink-900/5">
+                {% if v.status == 'ACTIVE' %}Yopish{% else %}Faollashtirish{% endif %}
+            </button>
+        </form>
+        <form method="post" action="{% url 'jobs:admin_delete_vacancy' v.slug %}" onsubmit="return confirm('O\'chirilsinmi?');">
+            {% csrf_token %}
+            <button type="submit" class="px-3 py-2 rounded-lg text-xs font-semibold text-red-600 hover:bg-red-50">O'chirish</button>
+        </form>
+    </div>
+    {% empty %}
+    <p class="text-ink-500 text-sm">Vakansiya topilmadi.</p>
+    {% endfor %}
+</div>
+
+{% if vacancies.paginator.num_pages > 1 %}
+<div class="flex items-center justify-center gap-2 mt-8">
+    {% if vacancies.has_previous %}
+    <a href="?q={{ query }}&page={{ vacancies.previous_page_number }}" class="px-4 py-2 rounded-xl border border-ink-900/10 text-sm font-semibold text-ink-700">← Oldingi</a>
+    {% endif %}
+    <span class="px-4 py-2 text-sm text-ink-500">{{ vacancies.number }} / {{ vacancies.paginator.num_pages }}</span>
+    {% if vacancies.has_next %}
+    <a href="?q={{ query }}&page={{ vacancies.next_page_number }}" class="px-4 py-2 rounded-xl border border-ink-900/10 text-sm font-semibold text-ink-700">Keyingi →</a>
+    {% endif %}
+</div>
+{% endif %}
+{% endblock %}

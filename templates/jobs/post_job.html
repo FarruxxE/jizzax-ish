@@ -1,0 +1,118 @@
+{% extends 'base.html' %}
+{% block title %}{{ t.nav_post_job }} — JIZZAX ISH{% endblock %}
+{% block content %}
+<section class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+    <a href="{% url 'jobs:home' %}" class="inline-flex items-center gap-2 text-sm font-semibold text-ink-700 hover:text-brand-600 mb-4">← Orqaga</a>
+    <h1 class="text-3xl font-extrabold text-ink-900">{{ t.nav_post_job }}</h1>
+    <p class="text-ink-500 mt-2">Ish o'rni ma'lumotlarini to'ldiring — nomzodlar sizga to'g'ridan-to'g'ri murojaat qiladi.</p>
+
+    <form method="post" class="mt-8 space-y-6 bg-white rounded-2xl border border-ink-900/5 shadow-sm p-6 sm:p-8">
+        {% csrf_token %}
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+            <div>
+                <label class="text-sm font-semibold text-ink-700">Lavozim nomi *</label>
+                <input type="text" name="title" required placeholder="Masalan: Sotuvchi-konsultant" class="mt-1.5 w-full rounded-xl border border-ink-900/10 px-4 py-2.5 text-sm">
+            </div>
+            <div>
+                <label class="text-sm font-semibold text-ink-700">Kompaniya nomi *</label>
+                <input type="text" name="company_name" required class="mt-1.5 w-full rounded-xl border border-ink-900/10 px-4 py-2.5 text-sm">
+            </div>
+        </div>
+
+        <div>
+            <label class="text-sm font-semibold text-ink-700">Yo'nalish *</label>
+            <select name="category" required class="mt-1.5 w-full rounded-xl border border-ink-900/10 px-4 py-2.5 text-sm">
+                <option value="">Tanlang</option>
+                {% for c in categories %}
+                <option value="{{ c.id }}">{{ c.icon }} {{ c.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div>
+            <label class="text-sm font-semibold text-ink-700">Ish o'rni haqida ma'lumot *</label>
+            <textarea name="description" required rows="4" class="mt-1.5 w-full rounded-xl border border-ink-900/10 px-4 py-2.5 text-sm"></textarea>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+            <div>
+                <label class="text-sm font-semibold text-ink-700">Talablar</label>
+                <textarea name="requirements" rows="3" class="mt-1.5 w-full rounded-xl border border-ink-900/10 px-4 py-2.5 text-sm"></textarea>
+            </div>
+            <div>
+                <label class="text-sm font-semibold text-ink-700">Imkoniyatlar</label>
+                <textarea name="benefits" rows="3" class="mt-1.5 w-full rounded-xl border border-ink-900/10 px-4 py-2.5 text-sm"></textarea>
+            </div>
+        </div>
+
+        <div class="border-t border-dashed border-ink-900/10 pt-6">
+            <p class="text-sm font-bold text-ink-900 mb-4">Ish haqi</p>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
+                <div>
+                    <label class="text-sm font-semibold text-ink-700">To'lov turi</label>
+                    <select name="salary_type" class="mt-1.5 w-full rounded-xl border border-ink-900/10 px-4 py-2.5 text-sm">
+                        <option value="MONTHLY">Oylik</option>
+                        <option value="DAILY">Kunlik</option>
+                        <option value="HOURLY">Soatlik</option>
+                        <option value="NEGOTIABLE">Kelishilgan holda</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="text-sm font-semibold text-ink-700">Dan (so'm)</label>
+                    <input type="number" name="salary_min" min="0" step="10000" placeholder="2500000" class="mt-1.5 w-full rounded-xl border border-ink-900/10 px-4 py-2.5 text-sm">
+                </div>
+                <div>
+                    <label class="text-sm font-semibold text-ink-700">Gacha (so'm)</label>
+                    <input type="number" name="salary_max" min="0" step="10000" placeholder="3500000" class="mt-1.5 w-full rounded-xl border border-ink-900/10 px-4 py-2.5 text-sm">
+                </div>
+            </div>
+        </div>
+
+        <div class="border-t border-dashed border-ink-900/10 pt-6">
+            <p class="text-sm font-bold text-ink-900 mb-4">Ish jadvali</p>
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-5">
+                <div>
+                    <label class="text-sm font-semibold text-ink-700">Ish turi</label>
+                    <select name="work_type" class="mt-1.5 w-full rounded-xl border border-ink-900/10 px-4 py-2.5 text-sm">
+                        <option value="FULL_TIME">To'liq stavka</option>
+                        <option value="PART_TIME">Yarim stavka</option>
+                        <option value="SHIFT">Smenali</option>
+                        <option value="REMOTE">Masofaviy</option>
+                        <option value="INTERNSHIP">Amaliyot/stajirovka</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="text-sm font-semibold text-ink-700">Boshlanish vaqti</label>
+                    <input type="time" name="work_start" value="09:00" class="mt-1.5 w-full rounded-xl border border-ink-900/10 px-4 py-2.5 text-sm">
+                </div>
+                <div>
+                    <label class="text-sm font-semibold text-ink-700">Tugash vaqti</label>
+                    <input type="time" name="work_end" value="18:00" class="mt-1.5 w-full rounded-xl border border-ink-900/10 px-4 py-2.5 text-sm">
+                </div>
+                <div>
+                    <label class="text-sm font-semibold text-ink-700">Haftada necha kun</label>
+                    <input type="number" name="days_per_week" min="1" max="7" value="6" class="mt-1.5 w-full rounded-xl border border-ink-900/10 px-4 py-2.5 text-sm">
+                </div>
+            </div>
+        </div>
+
+        <div class="border-t border-dashed border-ink-900/10 pt-6 grid grid-cols-1 sm:grid-cols-2 gap-5">
+            <div class="sm:col-span-2">
+                <label class="text-sm font-semibold text-ink-700">Manzil *</label>
+                <input type="text" name="address" required placeholder="Jizzax sh., ..." class="mt-1.5 w-full rounded-xl border border-ink-900/10 px-4 py-2.5 text-sm">
+            </div>
+            <div>
+                <label class="text-sm font-semibold text-ink-700">Telefon raqami *</label>
+                <input type="tel" name="phone" required placeholder="+998 90 123 45 67" class="mt-1.5 w-full rounded-xl border border-ink-900/10 px-4 py-2.5 text-sm">
+            </div>
+            <div>
+                <label class="text-sm font-semibold text-ink-700">Telegram (ixtiyoriy)</label>
+                <input type="text" name="telegram" placeholder="@kompaniya" class="mt-1.5 w-full rounded-xl border border-ink-900/10 px-4 py-2.5 text-sm">
+            </div>
+        </div>
+
+        <button type="submit" class="w-full rounded-xl bg-brand-500 text-white font-bold px-4 py-3.5 hover:bg-brand-600 transition-colors">Ish o'rnini joylash</button>
+    </form>
+</section>
+{% endblock %}

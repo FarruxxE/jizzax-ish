@@ -1,0 +1,60 @@
+{% extends 'base.html' %}
+{% block title %}{{ t.nav_seekers }} — JIZZAX ISH{% endblock %}
+{% block content %}
+<section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+    <a href="{% url 'jobs:home' %}" class="inline-flex items-center gap-2 text-sm font-semibold text-ink-700 hover:text-brand-600 mb-4">← Orqaga</a>
+    <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+            <h1 class="text-3xl font-extrabold text-ink-900">{{ t.nav_seekers }}</h1>
+            <p class="text-ink-500 mt-2">Ish qidirayotgan nomzodlar ro'yxati</p>
+        </div>
+        <a href="{% url 'jobs:post_resume' %}" class="inline-flex items-center px-5 py-2.5 rounded-full bg-brand-500 text-white text-sm font-bold hover:bg-brand-600 transition-colors">{{ t.nav_post_resume }}</a>
+    </div>
+
+    <form method="get" class="mt-6 flex flex-wrap gap-3">
+        <select name="category" onchange="this.form.submit()" class="rounded-xl border border-ink-900/10 px-4 py-2.5 text-sm bg-white">
+            <option value="">Barcha yo'nalishlar</option>
+            {% for c in categories %}
+            <option value="{{ c.slug }}" {% if c.slug == selected_category %}selected{% endif %}>{{ c.icon }} {{ c.name }}</option>
+            {% endfor %}
+        </select>
+    </form>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mt-8">
+        {% for s in seekers %}
+        <div class="card-hover rounded-2xl bg-white p-6 border border-ink-900/5 shadow-sm">
+            <div class="flex items-center gap-3">
+                <div class="w-14 h-14 rounded-full bg-brand-50 flex items-center justify-center text-xl font-bold text-brand-600">{{ s.full_name|slice:":1" }}</div>
+                <div>
+                    <h3 class="font-bold text-ink-900">{{ s.full_name }}</h3>
+                    <p class="text-sm text-ink-500">{{ s.desired_position }}</p>
+                </div>
+            </div>
+            <div class="mt-4 flex items-center gap-2 text-xs">
+                <span class="px-2.5 py-1 rounded-full bg-teal-50 text-teal-700 font-semibold">{{ s.category.icon }} {{ s.category.name }}</span>
+                <span class="px-2.5 py-1 rounded-full bg-ink-900/5 text-ink-700 font-semibold">{{ s.experience_years }} yil tajriba</span>
+            </div>
+            {% if s.bio %}<p class="text-sm text-ink-500 mt-3 line-clamp-2">{{ s.bio }}</p>{% endif %}
+            <div class="flex items-center justify-between mt-4 pt-4 border-t border-dashed border-ink-900/10">
+                {% if s.expected_salary %}<span class="text-sm font-bold text-teal-600">{{ s.expected_salary_display }} so'm dan</span>{% else %}<span></span>{% endif %}
+                <a href="tel:{{ s.phone|cut:' ' }}" class="text-sm font-bold text-brand-600 hover:text-brand-700">📞 {{ s.phone }}</a>
+            </div>
+        </div>
+        {% empty %}
+        <p class="col-span-full text-center text-ink-500 py-10">Hozircha rezyumelar mavjud emas.</p>
+        {% endfor %}
+    </div>
+
+    {% if seekers.paginator.num_pages > 1 %}
+    <div class="flex items-center justify-center gap-2 mt-10">
+        {% if seekers.has_previous %}
+        <a href="?page={{ seekers.previous_page_number }}" class="px-4 py-2 rounded-xl border border-ink-900/10 text-sm font-semibold text-ink-700 hover:bg-white">← Oldingi</a>
+        {% endif %}
+        <span class="px-4 py-2 text-sm text-ink-500">{{ seekers.number }} / {{ seekers.paginator.num_pages }}</span>
+        {% if seekers.has_next %}
+        <a href="?page={{ seekers.next_page_number }}" class="px-4 py-2 rounded-xl border border-ink-900/10 text-sm font-semibold text-ink-700 hover:bg-white">Keyingi →</a>
+        {% endif %}
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

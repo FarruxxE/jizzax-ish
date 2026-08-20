@@ -1,0 +1,71 @@
+{% extends 'jobs/admin/_base.html' %}
+{% block title %}Boshqaruv — JIZZAX ISH{% endblock %}
+{% block admin_title %}Umumiy ko'rinish{% endblock %}
+{% block admin_content %}
+
+<div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+    <div class="rounded-2xl bg-ink-950 p-6 text-white">
+        <p class="text-3xl font-extrabold">{{ stats.vacancies_count }}</p>
+        <p class="text-sm text-white/50 mt-1">Jami vakansiya</p>
+    </div>
+    <div class="rounded-2xl bg-teal-600 p-6 text-white">
+        <p class="text-3xl font-extrabold">{{ stats.active_count }}</p>
+        <p class="text-sm text-white/70 mt-1">Faol</p>
+    </div>
+    <div class="rounded-2xl bg-white border-2 border-ink-900 p-6">
+        <p class="text-3xl font-extrabold text-ink-900">{{ stats.closed_count }}</p>
+        <p class="text-sm text-ink-500 mt-1">Yopilgan</p>
+    </div>
+    <div class="rounded-2xl bg-brand-500 p-6 text-white">
+        <p class="text-3xl font-extrabold">{{ stats.seekers_count }}</p>
+        <p class="text-sm text-white/70 mt-1">Ish izlovchi</p>
+    </div>
+    <div class="rounded-2xl bg-white border border-ink-900/10 p-6">
+        <p class="text-3xl font-extrabold text-ink-900">{{ stats.users_count }}</p>
+        <p class="text-sm text-ink-500 mt-1">Foydalanuvchi</p>
+    </div>
+    <div class="rounded-2xl bg-white border border-ink-900/10 p-6">
+        <p class="text-3xl font-extrabold text-ink-900">{{ stats.categories_count }}</p>
+        <p class="text-sm text-ink-500 mt-1">Yo'nalish</p>
+    </div>
+    <div class="rounded-2xl bg-white border border-ink-900/10 p-6 col-span-2">
+        <p class="text-3xl font-extrabold text-ink-900">{{ stats.subscribers_count }}</p>
+        <p class="text-sm text-ink-500 mt-1">Telegram bot obunachisi</p>
+    </div>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mt-10">
+    <div>
+        <h2 class="text-lg font-bold text-ink-900 mb-4">So'nggi vakansiyalar</h2>
+        <div class="space-y-2">
+            {% for v in latest_vacancies %}
+            <a href="{{ v.get_absolute_url }}" class="flex items-center gap-3 rounded-xl bg-white p-3 border border-ink-900/5 hover:border-brand-300">
+                <span class="text-lg">{{ v.category.icon }}</span>
+                <div class="flex-1 min-w-0">
+                    <p class="text-sm font-semibold text-ink-900 truncate">{{ v.title }}</p>
+                    <p class="text-xs text-ink-500">{{ v.company_name }}{% if v.posted_by %} · @{{ v.posted_by.username }}{% endif %}</p>
+                </div>
+            </a>
+            {% empty %}
+            <p class="text-sm text-ink-500">Hozircha vakansiya yo'q.</p>
+            {% endfor %}
+        </div>
+    </div>
+    <div>
+        <h2 class="text-lg font-bold text-ink-900 mb-4">So'nggi rezyumelar</h2>
+        <div class="space-y-2">
+            {% for s in latest_seekers %}
+            <div class="flex items-center gap-3 rounded-xl bg-white p-3 border border-ink-900/5">
+                <span class="w-8 h-8 rounded-full bg-brand-50 flex items-center justify-center text-xs font-bold text-brand-600">{{ s.full_name|slice:":1" }}</span>
+                <div class="flex-1 min-w-0">
+                    <p class="text-sm font-semibold text-ink-900 truncate">{{ s.full_name }}</p>
+                    <p class="text-xs text-ink-500">{{ s.desired_position }}</p>
+                </div>
+            </div>
+            {% empty %}
+            <p class="text-sm text-ink-500">Hozircha rezyume yo'q.</p>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% block title %}{{ t.nav_contact }} — JIZZAX ISH{% endblock %}
+{% block content %}
+<section class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+    <p class="text-brand-600 text-sm font-bold tracking-[0.15em] mb-2">ALOQA</p>
+    <h1 class="text-3xl font-extrabold text-ink-900">Biz bilan bog'laning</h1>
+    <p class="text-ink-500 mt-2">Savol yoki takliflaringiz bo'lsa, quyidagi aloqa vositalari orqali murojaat qiling.</p>
+
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-6 mt-10">
+        <a href="tel:+998904933303" class="rounded-2xl bg-white p-6 border border-ink-900/5 shadow-sm text-center hover:border-brand-300 transition-colors">
+            <p class="text-3xl mb-2">📞</p>
+            <p class="font-bold text-ink-900">Telefon</p>
+            <p class="text-sm text-ink-500 mt-1">+998 90 493 33 03</p>
+        </a>
+        <a href="https://t.me/farrux_erkinovvv" class="rounded-2xl bg-white p-6 border border-ink-900/5 shadow-sm text-center hover:border-brand-300 transition-colors">
+            <p class="text-3xl mb-2">📱</p>
+            <p class="font-bold text-ink-900">Telegram</p>
+            <p class="text-sm text-ink-500 mt-1">@farrux_erkinovvv</p>
+        </a>
+        <div class="rounded-2xl bg-white p-6 border border-ink-900/5 shadow-sm text-center">
+            <p class="text-3xl mb-2">📍</p>
+            <p class="font-bold text-ink-900">Manzil</p>
+            <p class="text-sm text-ink-500 mt-1">Jizzax shahri, Sharof Rashidov ko'chasi</p>
+        </div>
+    </div>
+</section>
+{% endblock %}

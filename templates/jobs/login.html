@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% block title %}{{ t.nav_login }} — JIZZAX ISH{% endblock %}
+{% block content %}
+<section class="max-w-md mx-auto px-4 sm:px-6 lg:px-8 py-16">
+    <a href="{% url 'jobs:home' %}" class="inline-flex items-center gap-2 text-sm font-semibold text-ink-700 hover:text-brand-600 mb-4">← Orqaga</a>
+    <h1 class="text-3xl font-extrabold text-ink-900">{{ t.nav_login }}</h1>
+    <p class="text-ink-500 mt-2">Hisobingizga kiring.</p>
+
+    <form method="post" class="mt-8 space-y-5 bg-white rounded-2xl border border-ink-900/5 shadow-sm p-6 sm:p-8">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ next }}">
+        <div>
+            <label class="text-sm font-semibold text-ink-700">Foydalanuvchi nomi</label>
+            <input type="text" name="username" required class="mt-1.5 w-full rounded-xl border border-ink-900/10 px-4 py-2.5 text-sm">
+        </div>
+        <div>
+            <label class="text-sm font-semibold text-ink-700">Parol</label>
+            <input type="password" name="password" required class="mt-1.5 w-full rounded-xl border border-ink-900/10 px-4 py-2.5 text-sm">
+        </div>
+        <button type="submit" class="w-full rounded-xl bg-brand-500 text-white font-bold px-4 py-3.5 hover:bg-brand-600 transition-colors">{{ t.nav_login }}</button>
+        <div class="flex items-center gap-3"><div class="flex-1 h-px bg-ink-900/10"></div><span class="text-xs text-ink-500">yoki</span><div class="flex-1 h-px bg-ink-900/10"></div></div>
+        <a href="{% url 'jobs:phone_login' %}" class="w-full flex items-center justify-center gap-2 rounded-xl border-2 border-ink-900/10 text-ink-900 font-bold px-4 py-3.5 hover:border-brand-300 transition-colors">📱 Kod bilan kirish</a>
+        <p class="text-center text-sm text-ink-500">Hisobingiz yo'qmi? <a href="{% url 'jobs:register' %}" class="text-brand-600 font-semibold hover:text-brand-700">{{ t.nav_register }}</a></p>
+    </form>
+</section>
+{% endblock %}

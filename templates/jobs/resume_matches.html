@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+{% block title %}Rezyume qabul qilindi — JIZZAX ISH{% endblock %}
+{% block content %}
+<section class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+    <div class="rounded-3xl bg-teal-600 p-8 sm:p-10 text-center">
+        <span class="text-5xl">✅</span>
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-white mt-4">Rahmat, {{ seeker.full_name }}!</h1>
+        <p class="text-white/80 mt-2">Rezyumeingiz muvaffaqiyatli joylandi. Ish beruvchilar sizga to'g'ridan-to'g'ri qo'ng'iroq qilishlari mumkin.</p>
+    </div>
+
+    {% if matches %}
+    <div class="mt-12">
+        <h2 class="text-xl font-bold text-ink-950 mb-2">{{ seeker.category.icon }} Sizga mos ish o'rinlari</h2>
+        <p class="text-ink-500 mb-6">"{{ seeker.category.name }}" yo'nalishida hozir shu bo'sh o'rinlar bor — birortasi sizga mos kelishi mumkin:</p>
+        <div class="space-y-3">
+            {% for v in matches %}
+            <a href="{{ v.get_absolute_url }}" class="group flex items-center gap-5 rounded-2xl bg-white p-4 sm:p-5 border border-ink-950/5 hover:border-teal-300 hover:shadow-lg transition-all">
+                <div class="w-14 h-14 shrink-0 rounded-2xl bg-teal-50 flex items-center justify-center text-2xl">{{ v.category.icon }}</div>
+                <div class="flex-1 min-w-0">
+                    <h3 class="font-bold text-ink-950 truncate">{{ v.title }}</h3>
+                    <p class="text-sm text-ink-500 truncate">{{ v.company_name }} · {{ v.address }}</p>
+                </div>
+                <div class="shrink-0 text-right hidden sm:block">
+                    <p class="text-sm font-extrabold text-teal-600">{{ v.salary_display }}</p>
+                </div>
+                <span class="shrink-0 w-9 h-9 rounded-full bg-ink-950/5 group-hover:bg-teal-600 group-hover:text-white flex items-center justify-center text-ink-950 transition-colors">→</span>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+    {% else %}
+    <div class="mt-12 text-center">
+        <p class="text-ink-500">Hozircha "{{ seeker.category.name }}" yo'nalishida ochiq ish o'rni yo'q, lekin profilingiz ish beruvchilarga ko'rinadi.</p>
+    </div>
+    {% endif %}
+
+    <div class="flex flex-wrap items-center justify-center gap-3 mt-10">
+        <a href="{% url 'jobs:home' %}" class="inline-flex items-center px-6 py-3 rounded-full bg-ink-950 text-white font-bold hover:bg-ink-900 transition-colors">🏠 Bosh sahifa</a>
+        <a href="{% url 'jobs:seeker_list' %}" class="inline-flex items-center px-6 py-3 rounded-full border-2 border-ink-950 text-ink-950 font-bold hover:bg-ink-950 hover:text-white transition-colors">Barcha ish izlovchilar →</a>
+    </div>
+</section>
+{% endblock %}

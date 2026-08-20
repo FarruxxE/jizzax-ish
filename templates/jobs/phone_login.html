@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+{% block title %}Kod bilan kirish — JIZZAX ISH{% endblock %}
+{% block content %}
+<section class="max-w-md mx-auto px-4 sm:px-6 lg:px-8 py-16">
+    <a href="{% url 'jobs:login' %}" class="inline-flex items-center gap-2 text-sm font-semibold text-ink-700 hover:text-brand-600 mb-4">← Orqaga</a>
+    <h1 class="text-3xl font-extrabold text-ink-900">📱 Kod bilan kirish</h1>
+    <p class="text-ink-500 mt-2">Telegram botimiz orqali bir martalik kod yuboramiz.</p>
+
+    {% if messages %}
+    <div class="mt-6 space-y-2">
+        {% for message in messages %}
+        <div class="rounded-xl px-4 py-3 text-sm font-medium {% if message.tags == 'error' %}bg-red-50 text-red-700 border border-red-200{% else %}bg-teal-50 text-teal-700 border border-teal-200{% endif %}">
+            {{ message }}
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if step == 'phone' %}
+    <form method="post" action="{% url 'jobs:phone_login' %}" class="mt-8 space-y-5 bg-white rounded-2xl border border-ink-900/5 shadow-sm p-6 sm:p-8">
+        {% csrf_token %}
+        <div>
+            <label class="text-sm font-semibold text-ink-700">Telefon raqamingiz</label>
+            <input type="tel" name="phone" required placeholder="+998901234567" class="mt-1.5 w-full rounded-xl border border-ink-900/10 px-4 py-2.5 text-sm">
+            <p class="text-xs text-ink-500 mt-2">Raqam avval botga ulangan bo'lishi kerak: <a href="https://t.me/jizzaxda_ish_bot" target="_blank" class="text-brand-600 font-semibold">@jizzaxda_ish_bot</a> ga /start yozing.</p>
+        </div>
+        <button type="submit" class="w-full rounded-xl bg-brand-500 text-white font-bold px-4 py-3.5 hover:bg-brand-600 transition-colors">Kod yuborish</button>
+    </form>
+    {% else %}
+    <form method="post" action="{% url 'jobs:phone_login_verify' %}" class="mt-8 space-y-5 bg-white rounded-2xl border border-ink-900/5 shadow-sm p-6 sm:p-8">
+        {% csrf_token %}
+        <input type="hidden" name="phone" value="{{ phone }}">
+        <div>
+            <label class="text-sm font-semibold text-ink-700">Telegram'ga yuborilgan 6 xonali kod</label>
+            <input type="text" name="code" required maxlength="6" pattern="[0-9]{6}" placeholder="123456" class="mt-1.5 w-full rounded-xl border border-ink-900/10 px-4 py-2.5 text-center text-2xl tracking-[0.3em] font-bold">
+        </div>
+        <button type="submit" class="w-full rounded-xl bg-brand-500 text-white font-bold px-4 py-3.5 hover:bg-brand-600 transition-colors">Tasdiqlash</button>
+        <p class="text-center text-sm text-ink-500">Kod kelmadimi? <a href="{% url 'jobs:phone_login' %}" class="text-brand-600 font-semibold hover:text-brand-700">Qayta yuborish</a></p>
+    </form>
+    {% endif %}
+</section>
+{% endblock %}

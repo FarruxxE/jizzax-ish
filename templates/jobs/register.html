@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% block title %}{{ t.nav_register }} — JIZZAX ISH{% endblock %}
+{% block content %}
+<section class="max-w-md mx-auto px-4 sm:px-6 lg:px-8 py-16">
+    <a href="{% url 'jobs:home' %}" class="inline-flex items-center gap-2 text-sm font-semibold text-ink-700 hover:text-brand-600 mb-4">← Orqaga</a>
+    <h1 class="text-3xl font-extrabold text-ink-900">{{ t.nav_register }}</h1>
+    <p class="text-ink-500 mt-2">Hisob oching — ish o'rinlarini va rezyumelaringizni boshqaring.</p>
+
+    <form method="post" class="mt-8 space-y-5 bg-white rounded-2xl border border-ink-900/5 shadow-sm p-6 sm:p-8">
+        {% csrf_token %}
+        <div>
+            <label class="text-sm font-semibold text-ink-700">Foydalanuvchi nomi *</label>
+            <input type="text" name="username" required class="mt-1.5 w-full rounded-xl border border-ink-900/10 px-4 py-2.5 text-sm">
+        </div>
+        <div>
+            <label class="text-sm font-semibold text-ink-700">Telefon raqami</label>
+            <input type="tel" name="phone" placeholder="+998 90 123 45 67" class="mt-1.5 w-full rounded-xl border border-ink-900/10 px-4 py-2.5 text-sm">
+        </div>
+        <div>
+            <label class="text-sm font-semibold text-ink-700">Parol *</label>
+            <input type="password" name="password" required class="mt-1.5 w-full rounded-xl border border-ink-900/10 px-4 py-2.5 text-sm">
+        </div>
+        <div>
+            <label class="text-sm font-semibold text-ink-700">Parolni takrorlang *</label>
+            <input type="password" name="password2" required class="mt-1.5 w-full rounded-xl border border-ink-900/10 px-4 py-2.5 text-sm">
+        </div>
+        <button type="submit" class="w-full rounded-xl bg-brand-500 text-white font-bold px-4 py-3.5 hover:bg-brand-600 transition-colors">{{ t.nav_register }}</button>
+        <p class="text-center text-sm text-ink-500">Hisobingiz bormi? <a href="{% url 'jobs:login' %}" class="text-brand-600 font-semibold hover:text-brand-700">{{ t.nav_login }}</a></p>
+    </form>
+</section>
+{% endblock %}

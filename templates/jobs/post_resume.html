@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+{% block title %}{{ t.nav_post_resume }} — JIZZAX ISH{% endblock %}
+{% block content %}
+<section class="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+    <a href="{% url 'jobs:home' %}" class="inline-flex items-center gap-2 text-sm font-semibold text-ink-700 hover:text-brand-600 mb-4">← Orqaga</a>
+    <h1 class="text-3xl font-extrabold text-ink-900">{{ t.nav_post_resume }}</h1>
+    <p class="text-ink-500 mt-2">Ma'lumotlaringizni to'ldiring — ish beruvchilar sizga bog'lanadi.</p>
+
+    <form method="post" class="mt-8 space-y-5 bg-white rounded-2xl border border-ink-900/5 shadow-sm p-6 sm:p-8">
+        {% csrf_token %}
+        <div>
+            <label class="text-sm font-semibold text-ink-700">To'liq ismingiz *</label>
+            <input type="text" name="full_name" required class="mt-1.5 w-full rounded-xl border border-ink-900/10 px-4 py-2.5 text-sm">
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+            <div>
+                <label class="text-sm font-semibold text-ink-700">Yo'nalish *</label>
+                <select name="category" required class="mt-1.5 w-full rounded-xl border border-ink-900/10 px-4 py-2.5 text-sm">
+                    <option value="">Tanlang</option>
+                    {% for c in categories %}
+                    <option value="{{ c.id }}">{{ c.icon }} {{ c.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label class="text-sm font-semibold text-ink-700">Xohlagan lavozim *</label>
+                <input type="text" name="desired_position" required class="mt-1.5 w-full rounded-xl border border-ink-900/10 px-4 py-2.5 text-sm">
+            </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+            <div>
+                <label class="text-sm font-semibold text-ink-700">Tajriba (yil)</label>
+                <input type="number" name="experience_years" min="0" max="50" value="0" class="mt-1.5 w-full rounded-xl border border-ink-900/10 px-4 py-2.5 text-sm">
+            </div>
+            <div>
+                <label class="text-sm font-semibold text-ink-700">Kutilayotgan maosh (so'm)</label>
+                <input type="number" name="expected_salary" min="0" step="10000" class="mt-1.5 w-full rounded-xl border border-ink-900/10 px-4 py-2.5 text-sm">
+            </div>
+        </div>
+        <div>
+            <label class="text-sm font-semibold text-ink-700">Telefon raqami *</label>
+            <input type="tel" name="phone" required placeholder="+998 90 123 45 67" class="mt-1.5 w-full rounded-xl border border-ink-900/10 px-4 py-2.5 text-sm">
+        </div>
+        <div>
+            <label class="text-sm font-semibold text-ink-700">O'zingiz haqingizda</label>
+            <textarea name="bio" rows="4" class="mt-1.5 w-full rounded-xl border border-ink-900/10 px-4 py-2.5 text-sm"></textarea>
+        </div>
+        <button type="submit" class="w-full rounded-xl bg-brand-500 text-white font-bold px-4 py-3.5 hover:bg-brand-600 transition-colors">Rezyumeni joylash</button>
+    </form>
+</section>
+{% endblock %}

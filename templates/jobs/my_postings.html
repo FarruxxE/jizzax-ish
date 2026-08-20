@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+{% block title %}{{ t.nav_my_postings }} — JIZZAX ISH{% endblock %}
+{% block content %}
+<section class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+    <a href="{% url 'jobs:home' %}" class="inline-flex items-center gap-2 text-sm font-semibold text-ink-700 hover:text-brand-600 mb-4">← Orqaga</a>
+    <h1 class="text-3xl font-extrabold text-ink-900">{{ t.nav_my_postings }}</h1>
+    <p class="text-ink-500 mt-2">Siz joylagan ish o'rinlari va rezyumelar.</p>
+
+    <div class="mt-10">
+        <div class="flex items-center justify-between mb-4">
+            <h2 class="text-lg font-bold text-ink-900">Ish o'rinlarim ({{ vacancies|length }})</h2>
+            <a href="{% url 'jobs:post_job' %}" class="text-sm font-semibold text-brand-600 hover:text-brand-700">+ Yangi joylash</a>
+        </div>
+        <div class="space-y-3">
+            {% for v in vacancies %}
+            <div class="flex items-center gap-4 rounded-2xl bg-white p-4 border border-ink-900/5 shadow-sm">
+                <div class="w-12 h-12 shrink-0 rounded-xl bg-teal-50 flex items-center justify-center text-xl">{{ v.category.icon }}</div>
+                <div class="flex-1 min-w-0">
+                    <a href="{{ v.get_absolute_url }}" class="font-bold text-ink-900 hover:text-brand-600 truncate block">{{ v.title }}</a>
+                    <p class="text-sm text-ink-500 truncate">{{ v.company_name }} · {{ v.get_status_display }}</p>
+                </div>
+                <form method="post" action="{% url 'jobs:delete_vacancy' v.slug %}" onsubmit="return confirm('Rostdan ham o\'chirilsinmi?');">
+                    {% csrf_token %}
+                    <button type="submit" class="px-3 py-2 rounded-lg text-red-600 text-sm font-semibold hover:bg-red-50">O'chirish</button>
+                </form>
+            </div>
+            {% empty %}
+            <p class="text-ink-500 text-sm">Hozircha ish o'rni joylamagansiz.</p>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="mt-12">
+        <div class="flex items-center justify-between mb-4">
+            <h2 class="text-lg font-bold text-ink-900">Rezyumelarim ({{ seekers|length }})</h2>
+            <a href="{% url 'jobs:post_resume' %}" class="text-sm font-semibold text-brand-600 hover:text-brand-700">+ Yangi joylash</a>
+        </div>
+        <div class="space-y-3">
+            {% for s in seekers %}
+            <div class="flex items-center gap-4 rounded-2xl bg-white p-4 border border-ink-900/5 shadow-sm">
+                <div class="w-12 h-12 shrink-0 rounded-full bg-brand-50 flex items-center justify-center text-lg font-bold text-brand-600">{{ s.full_name|slice:":1" }}</div>
+                <div class="flex-1 min-w-0">
+                    <p class="font-bold text-ink-900 truncate">{{ s.full_name }}</p>
+                    <p class="text-sm text-ink-500 truncate">{{ s.desired_position }} · {{ s.category.name }}</p>
+                </div>
+                <form method="post" action="{% url 'jobs:delete_seeker' s.pk %}" onsubmit="return confirm('Rostdan ham o\'chirilsinmi?');">
+                    {% csrf_token %}
+                    <button type="submit" class="px-3 py-2 rounded-lg text-red-600 text-sm font-semibold hover:bg-red-50">O'chirish</button>
+                </form>
+            </div>
+            {% empty %}
+            <p class="text-ink-500 text-sm">Hozircha rezyume joylamagansiz.</p>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endblock %}
