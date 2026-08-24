@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /boshqaruv/
+Disallow: /kirish/
+Disallow: /royxatdan-otish/
+Disallow: /mening-elonlarim/
+
+Sitemap: https://jizzax-ish.onrender.com/sitemap.xml

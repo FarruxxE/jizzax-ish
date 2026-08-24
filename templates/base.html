@@ -5,6 +5,16 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}{{ t.site_name }} — {{ t.hero_title }}{% endblock %}</title>
+    <meta name="description" content="{% block meta_description %}Jizzax shahrida ish topish va ish joylashtirish uchun eng qulay platforma. Vakansiyalar, rezyumelar, barchasi bepul.{% endblock %}">
+    <meta name="keywords" content="jizzax ish, jizzaxda ish, ish topish jizzax, vakansiya jizzax, jizzax vakansiyalar">
+    <link rel="canonical" href="{{ request.scheme }}://{{ request.get_host }}{{ request.path }}">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="JIZZAX ISH">
+    <meta property="og:title" content="{% block og_title %}{{ t.site_name }} — {{ t.hero_title }}{% endblock %}">
+    <meta property="og:description" content="{% block og_description %}Jizzax shahrida ish topish va ish joylashtirish uchun eng qulay platforma.{% endblock %}">
+    <meta property="og:url" content="{{ request.scheme }}://{{ request.get_host }}{{ request.path }}">
+    <meta name="twitter:card" content="summary">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2222%22 fill=%22%23f9591a%22/><text x=%2250%22 y=%2268%22 font-size=%2260%22 fill=%22white%22 text-anchor=%22middle%22 font-family=%22sans-serif%22 font-weight=%22800%22>J</text></svg>">
     <link rel="stylesheet" href="{% static 'css/tailwind.css' %}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
