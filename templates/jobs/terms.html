@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+{% block title %}Foydalanish shartlari — JIZZAX ISH{% endblock %}
+{% block content %}
+<section class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+    <p class="text-brand-600 text-sm font-bold tracking-[0.15em] mb-2">HUJJATLAR</p>
+    <h1 class="text-3xl sm:text-4xl font-extrabold text-ink-900">Foydalanish shartlari</h1>
+    <p class="text-ink-500 mt-3">Oxirgi yangilanish: 2026-yil avgust</p>
+
+    <div class="mt-10 space-y-8 text-ink-700 leading-relaxed">
+        <div>
+            <h2 class="text-lg font-bold text-ink-900 mb-2">1. Umumiy qoidalar</h2>
+            <p>JIZZAX ISH — Jizzax shahridagi ish beruvchilar va ish izlovchilarni bog'laydigan platforma. Saytdan foydalanib, siz ushbu shartlarga rozilik bildirasiz.</p>
+        </div>
+        <div>
+            <h2 class="text-lg font-bold text-ink-900 mb-2">2. Ro'yxatdan o'tish</h2>
+            <p>E'lon joylash uchun ro'yxatdan o'tish yoki Telegram bot orqali telefon raqamingizni tasdiqlash talab qilinadi. Siz kiritgan ma'lumotlar (ism, telefon raqami) haqiqiy bo'lishi shart.</p>
+        </div>
+        <div>
+            <h2 class="text-lg font-bold text-ink-900 mb-2">3. E'lonlarga qo'yiladigan talablar</h2>
+            <ul class="list-disc pl-5 space-y-1">
+                <li>E'londa berilgan ma'lumot (lavozim, maosh, manzil, aloqa) haqiqiy bo'lishi kerak.</li>
+                <li>Qonunga zid, aldamchi yoki noqonuniy faoliyatga oid e'lonlar taqiqlanadi.</li>
+                <li>Bir kunda foydalanuvchi boshiga cheklangan sondagi e'lon joylash mumkin — spam va suiiste'moldan himoya uchun.</li>
+                <li>Adminstratsiya qoidabuzar e'lonlarni oldindan ogohlantirmasdan o'chirish huquqiga ega.</li>
+            </ul>
+        </div>
+        <div>
+            <h2 class="text-lg font-bold text-ink-900 mb-2">4. Pullik xizmatlar (VIP / TOP)</h2>
+            <p>E'lonni ko'proq ko'rinadigan qilish uchun ixtiyoriy pullik tariflar (VIP, TOP) mavjud. Bu xizmatlar belgilangan muddat davomida amal qiladi va muddat tugagach e'lon avtomatik oddiy ro'yxatga qaytadi. To'lovlar qaytarilmaydi, agar qonun boshqacha talab qilmasa.</p>
+        </div>
+        <div>
+            <h2 class="text-lg font-bold text-ink-900 mb-2">5. Javobgarlik</h2>
+            <p>JIZZAX ISH — faqat ish beruvchi va ish izlovchini bog'laydigan vositachi platforma. Tomonlar orasidagi kelishuv, ish shartlari va to'lovlar uchun sayt javobgar emas. Har bir foydalanuvchi o'zi kiritgan ma'lumot uchun shaxsan javobgardir.</p>
+        </div>
+        <div>
+            <h2 class="text-lg font-bold text-ink-900 mb-2">6. Aloqa</h2>
+            <p>Savol yoki shikoyatlar bo'yicha: Telegram <strong>@farrux_erkinovvv</strong> yoki <a href="{% url 'jobs:contact' %}" class="text-brand-600 font-semibold">aloqa sahifasi</a> orqali murojaat qiling.</p>
+        </div>
+    </div>
+</section>
+{% endblock %}

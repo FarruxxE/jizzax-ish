@@ -16,6 +16,19 @@
             <p class="text-sm font-bold text-ink-900">{{ s.full_name }}</p>
             <p class="text-xs text-ink-500">{{ s.desired_position }} · {{ s.category.name }} · {% if s.posted_by %}@{{ s.posted_by.username }}{% else %}anonim{% endif %}</p>
         </div>
+        {% if s.effective_tier == 'VIP' %}
+        <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-gradient-to-r from-amber-400 to-amber-500 text-white">👑 VIP</span>
+        {% elif s.effective_tier == 'TOP' %}
+        <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-700">▲ TOP</span>
+        {% endif %}
+        {% if s.requested_tier %}
+        <form method="post" action="{% url 'jobs:admin_confirm_payment_seeker' s.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="px-3 py-2 rounded-lg bg-amber-500 text-white text-xs font-bold hover:bg-amber-600" onclick="return confirm('{{ s.requested_tier }} to\'lovi tushdimi? Tasdiqlansa rezyume darhol yoqiladi.');">
+                ⏳ {{ s.requested_tier }} to'lovini tasdiqlash
+            </button>
+        </form>
+        {% endif %}
         <a href="tel:{{ s.phone|cut:' ' }}" class="text-xs font-semibold text-brand-600">📞 {{ s.phone }}</a>
         <form method="post" action="{% url 'jobs:admin_delete_seeker' s.pk %}" onsubmit="return confirm('O\'chirilsinmi?');">
             {% csrf_token %}

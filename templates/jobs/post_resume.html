@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load static %}
 {% block title %}{{ t.nav_post_resume }} — JIZZAX ISH{% endblock %}
 {% block content %}
 <section class="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
@@ -6,6 +7,14 @@
     <h1 class="text-3xl font-extrabold text-ink-900">{{ t.nav_post_resume }}</h1>
     <p class="text-ink-500 mt-2">Ma'lumotlaringizni to'ldiring — ish beruvchilar sizga bog'lanadi.</p>
 
+    {% if limit_reached %}
+    <div class="mt-8 rounded-2xl bg-amber-50 border border-amber-200 p-6 text-center">
+        <p class="text-2xl mb-2">⏳</p>
+        <p class="font-bold text-amber-800">Kunlik rezyume joylash chegarasiga yetdingiz</p>
+        <p class="text-sm text-amber-700 mt-1">Bir kunda faqat {{ daily_limit }} ta rezyume joylash mumkin. Ertaga qayta urinib ko'ring.</p>
+        <a href="{% url 'jobs:my_postings' %}" class="inline-block mt-4 text-sm font-bold text-amber-700 hover:text-amber-800">Mening e'lonlarim →</a>
+    </div>
+    {% else %}
     <form method="post" class="mt-8 space-y-5 bg-white rounded-2xl border border-ink-900/5 shadow-sm p-6 sm:p-8">
         {% csrf_token %}
         <div>
@@ -15,12 +24,16 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
             <div>
                 <label class="text-sm font-semibold text-ink-700">Yo'nalish *</label>
-                <select name="category" required class="mt-1.5 w-full rounded-xl border border-ink-900/10 px-4 py-2.5 text-sm">
+                <select name="category" id="category_select" required data-searchable data-placeholder="Yo'nalishni tanlang yoki qidiring" class="mt-1.5 w-full rounded-xl border border-ink-900/10 px-4 py-2.5 text-sm">
                     <option value="">Tanlang</option>
                     {% for c in categories %}
-                    <option value="{{ c.id }}">{{ c.icon }} {{ c.name }}</option>
+                    <option value="{{ c.id }}" data-keywords="{{ c.keywords }}">{{ c.icon }} {{ c.name }}</option>
                     {% endfor %}
+                    <option value="boshqa">✏️ Boshqa (o'zim yozaman)</option>
                 </select>
+                <div id="custom_category_wrap" class="hidden mt-2">
+                    <input type="text" name="custom_category" placeholder="Masalan: Bog'bon, Tarjimon..." class="w-full rounded-xl border border-ink-900/10 px-4 py-2.5 text-sm">
+                </div>
             </div>
             <div>
                 <label class="text-sm font-semibold text-ink-700">Xohlagan lavozim *</label>
@@ -45,7 +58,70 @@
             <label class="text-sm font-semibold text-ink-700">O'zingiz haqingizda</label>
             <textarea name="bio" rows="4" class="mt-1.5 w-full rounded-xl border border-ink-900/10 px-4 py-2.5 text-sm"></textarea>
         </div>
-        <button type="submit" class="w-full rounded-xl bg-brand-500 text-white font-bold px-4 py-3.5 hover:bg-brand-600 transition-colors">Rezyumeni joylash</button>
+
+        <div class="border-t border-dashed border-ink-900/10 pt-6">
+            <p class="text-sm font-bold text-ink-900 mb-1">Rezyume turini tanlang</p>
+            <p class="text-xs text-ink-500 mb-4">Pullik tariflar rezyumeingizni yuqorida va ko'proq ish beruvchiga ko'rsatadi.</p>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <label class="tier-option cursor-pointer rounded-2xl border-2 border-ink-900/10 p-4 flex flex-col gap-1 transition-colors">
+                    <input type="radio" name="tier" value="FREE" checked class="sr-only">
+                    <span class="text-sm font-extrabold text-ink-900">Tekin</span>
+                    <span class="text-xs text-ink-500">Oddiy navbatda, bepul</span>
+                    <span class="text-lg font-extrabold text-ink-900 mt-2">0 so'm</span>
+                </label>
+                <label class="tier-option cursor-pointer rounded-2xl border-2 border-ink-900/10 p-4 flex flex-col gap-1 transition-colors">
+                    <input type="radio" name="tier" value="TOP" class="sr-only">
+                    <span class="text-sm font-extrabold text-amber-700">▲ TOP</span>
+                    <span class="text-xs text-ink-500">3 kun davomida VIP'dan keyin yuqorida turadi</span>
+                    <span class="text-lg font-extrabold text-amber-600 mt-2">10 000 so'm</span>
+                </label>
+                <label class="tier-option cursor-pointer rounded-2xl border-2 border-ink-900/10 p-4 flex flex-col gap-1 transition-colors">
+                    <input type="radio" name="tier" value="VIP" class="sr-only">
+                    <span class="text-sm font-extrabold text-amber-700">👑 VIP</span>
+                    <span class="text-xs text-ink-500">5 kun davomida eng tepada turadi</span>
+                    <span class="text-lg font-extrabold text-amber-600 mt-2">15 000 so'm</span>
+                </label>
+            </div>
+        </div>
+
+        <button type="submit" id="submit_btn" class="w-full rounded-xl bg-brand-500 text-white font-bold px-4 py-3.5 hover:bg-brand-600 transition-colors">Rezyumeni joylash — tekin</button>
     </form>
+    {% endif %}
 </section>
+<style>
+    .tier-option:has(input:checked) {
+        border-color: var(--color-amber-500, #f59e0b);
+        background: color-mix(in srgb, var(--color-amber-500, #f59e0b) 8%, white);
+    }
+</style>
+<script src="{% static 'js/searchable-select.js' %}"></script>
+<script>
+(function () {
+    var categorySelect = document.getElementById('category_select');
+    var customWrap = document.getElementById('custom_category_wrap');
+    var customInput = customWrap.querySelector('input');
+    categorySelect.addEventListener('change', function () {
+        if (categorySelect.value === 'boshqa') {
+            customWrap.classList.remove('hidden');
+            customInput.required = true;
+        } else {
+            customWrap.classList.add('hidden');
+            customInput.required = false;
+        }
+    });
+
+    var tierInputs = document.querySelectorAll('input[name="tier"]');
+    var submitBtn = document.getElementById('submit_btn');
+    var labels = {
+        FREE: "Rezyumeni joylash — tekin",
+        TOP: "Davom etish — 10 000 so'm to'lash",
+        VIP: "Davom etish — 15 000 so'm to'lash",
+    };
+    tierInputs.forEach(function (input) {
+        input.addEventListener('change', function () {
+            submitBtn.textContent = labels[input.value] || labels.FREE;
+        });
+    });
+})();
+</script>
 {% endblock %}

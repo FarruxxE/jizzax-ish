@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+{% block title %}To'lov — JIZZAX ISH{% endblock %}
+{% block content %}
+<section class="max-w-xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+    <div class="rounded-3xl bg-white border border-ink-900/5 shadow-sm p-6 sm:p-8 text-center">
+        <span class="text-5xl">{% if seeker.requested_tier == 'VIP' %}👑{% else %}▲{% endif %}</span>
+        <h1 class="text-2xl font-extrabold text-ink-900 mt-4">
+            {% if seeker.requested_tier == 'VIP' %}VIP rezyume{% else %}TOP rezyume{% endif %} uchun to'lov
+        </h1>
+        <p class="text-ink-500 mt-2">
+            "<strong>{{ seeker.full_name }}</strong>" rezyumeingiz hozircha oddiy (tekin) tarzda joylandi.
+            To'lovni tasdiqlagach, {% if seeker.requested_tier == 'VIP' %}5 kun davomida eng tepada{% else %}3 kun davomida yuqorida{% endif %} chiqadi.
+        </p>
+
+        <div class="mt-6 rounded-2xl bg-amber-50 border border-amber-200 p-6">
+            <p class="text-sm text-amber-700 font-semibold">To'lov summasi</p>
+            <p class="text-3xl font-extrabold text-amber-600 mt-1">{{ price|floatformat:0 }} so'm</p>
+        </div>
+
+        <div class="mt-6 rounded-2xl bg-ink-950/5 p-6 text-left">
+            <p class="text-sm font-bold text-ink-900 mb-3">1. Shu karta raqamiga o'tkazing:</p>
+            <p class="text-xl font-extrabold text-ink-900 tracking-wider">{{ card_number }}</p>
+            <p class="text-sm text-ink-500 mt-1">{{ card_owner }}</p>
+
+            <p class="text-sm font-bold text-ink-900 mt-5 mb-3">2. Chek skrinshotini yuboring:</p>
+            <p class="text-ink-700">Telegram: <strong>{{ admin_telegram }}</strong></p>
+            <p class="text-xs text-ink-500 mt-1">Ismingizni ({{ seeker.full_name }}) ham qo'shib yuboring — tezroq tasdiqlanadi.</p>
+        </div>
+
+        {% if stripe_enabled %}
+        <div class="mt-6">
+            <a href="{% url 'jobs:stripe_checkout_seeker' seeker.pk %}" class="block w-full rounded-xl bg-[#635bff] text-white font-bold px-4 py-3.5 hover:opacity-90 transition-opacity">💳 Karta bilan to'lash (Stripe test)</a>
+            <p class="text-xs text-ink-400 mt-2">Test rejimi — sinov kartasi: 4242 4242 4242 4242, istalgan kelajakdagi sana, istalgan CVC.</p>
+        </div>
+        {% endif %}
+
+        <div class="mt-6 flex flex-col sm:flex-row gap-3">
+            <a href="https://t.me/{{ admin_telegram|cut:'@' }}" target="_blank" class="flex-1 rounded-xl bg-brand-500 text-white font-bold px-4 py-3 hover:bg-brand-600 transition-colors">Telegram'da yozish</a>
+            <a href="{% url 'jobs:my_postings' %}" class="flex-1 rounded-xl bg-ink-950/5 text-ink-900 font-bold px-4 py-3 hover:bg-ink-950/10 transition-colors">Mening e'lonlarim</a>
+        </div>
+
+        <div class="mt-6 pt-6 border-t border-dashed border-ink-900/10">
+            <form method="post" action="{% url 'jobs:confirm_payment_demo_seeker' seeker.pk %}">
+                {% csrf_token %}
+                <button type="submit" class="w-full rounded-xl bg-amber-500 text-white font-bold px-4 py-3 hover:bg-amber-600 transition-colors">🧪 To'landim (demo) — darhol faollashtirish</button>
+            </form>
+            <p class="text-xs text-ink-400 mt-2">Demo rejim: haqiqiy to'lov tizimi ulanmaguncha shu tugma orqali sinab ko'rishingiz mumkin.</p>
+        </div>
+    </div>
+</section>
+{% endblock %}

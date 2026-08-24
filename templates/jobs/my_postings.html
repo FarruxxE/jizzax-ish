@@ -17,8 +17,29 @@
                 <div class="w-12 h-12 shrink-0 rounded-xl bg-teal-50 flex items-center justify-center text-xl">{{ v.category.icon }}</div>
                 <div class="flex-1 min-w-0">
                     <a href="{{ v.get_absolute_url }}" class="font-bold text-ink-900 hover:text-brand-600 truncate block">{{ v.title }}</a>
-                    <p class="text-sm text-ink-500 truncate">{{ v.company_name }} · {{ v.get_status_display }}</p>
+                    <p class="text-sm text-ink-500 truncate">{{ v.company_name }}</p>
+                    {% if v.effective_tier == 'VIP' %}
+                    <span class="inline-block mt-1 text-xs font-bold text-amber-600">👑 VIP faol</span>
+                    {% elif v.effective_tier == 'TOP' %}
+                    <span class="inline-block mt-1 text-xs font-bold text-amber-600">▲ TOP faol</span>
+                    {% elif v.requested_tier %}
+                    <a href="{% url 'jobs:payment_pending' v.slug %}" class="inline-block mt-1 text-xs font-bold text-amber-600 hover:text-amber-700">⏳ {{ v.requested_tier }} to'lovi kutilmoqda — bosing</a>
+                    {% endif %}
+                    <form method="post" action="{% url 'jobs:upgrade_tier' v.slug %}" class="flex items-center gap-2 mt-1.5">
+                        {% csrf_token %}
+                        <button type="submit" name="tier" value="FREE" class="px-2 py-1 rounded-full {% if v.effective_tier == 'FREE' and not v.requested_tier %}bg-ink-900 text-white{% else %}bg-ink-900/5 text-ink-600 hover:bg-ink-900/10{% endif %} text-[11px] font-bold transition-colors">Tekin</button>
+                        <button type="submit" name="tier" value="TOP" class="px-2 py-1 rounded-full {% if v.effective_tier == 'TOP' or v.requested_tier == 'TOP' %}bg-amber-500 text-white{% else %}bg-amber-50 text-amber-700 hover:bg-amber-100{% endif %} text-[11px] font-bold transition-colors">▲ TOP</button>
+                        <button type="submit" name="tier" value="VIP" class="px-2 py-1 rounded-full {% if v.effective_tier == 'VIP' or v.requested_tier == 'VIP' %}ring-2 ring-amber-600{% endif %} bg-gradient-to-r from-amber-400 to-amber-500 text-white text-[11px] font-bold hover:opacity-90 transition-opacity">👑 VIP</button>
+                    </form>
                 </div>
+                <form method="post" action="{% url 'jobs:toggle_vacancy' v.slug %}">
+                    {% csrf_token %}
+                    {% if v.status == 'ACTIVE' %}
+                    <button type="submit" class="shrink-0 px-3 py-2 rounded-full bg-teal-50 text-teal-700 text-xs font-bold hover:bg-teal-100 transition-colors">● Faol</button>
+                    {% else %}
+                    <button type="submit" class="shrink-0 px-3 py-2 rounded-full bg-ink-900/5 text-ink-500 text-xs font-bold hover:bg-ink-900/10 transition-colors">○ Faolsiz</button>
+                    {% endif %}
+                </form>
                 <form method="post" action="{% url 'jobs:delete_vacancy' v.slug %}" onsubmit="return confirm('Rostdan ham o\'chirilsinmi?');">
                     {% csrf_token %}
                     <button type="submit" class="px-3 py-2 rounded-lg text-red-600 text-sm font-semibold hover:bg-red-50">O'chirish</button>
@@ -42,6 +63,19 @@
                 <div class="flex-1 min-w-0">
                     <p class="font-bold text-ink-900 truncate">{{ s.full_name }}</p>
                     <p class="text-sm text-ink-500 truncate">{{ s.desired_position }} · {{ s.category.name }}</p>
+                    {% if s.effective_tier == 'VIP' %}
+                    <span class="inline-block mt-1 text-xs font-bold text-amber-600">👑 VIP faol</span>
+                    {% elif s.effective_tier == 'TOP' %}
+                    <span class="inline-block mt-1 text-xs font-bold text-amber-600">▲ TOP faol</span>
+                    {% elif s.requested_tier %}
+                    <a href="{% url 'jobs:payment_pending_seeker' s.pk %}" class="inline-block mt-1 text-xs font-bold text-amber-600 hover:text-amber-700">⏳ {{ s.requested_tier }} to'lovi kutilmoqda — bosing</a>
+                    {% endif %}
+                    <form method="post" action="{% url 'jobs:upgrade_tier_seeker' s.pk %}" class="flex items-center gap-2 mt-1.5">
+                        {% csrf_token %}
+                        <button type="submit" name="tier" value="FREE" class="px-2 py-1 rounded-full {% if s.effective_tier == 'FREE' and not s.requested_tier %}bg-ink-900 text-white{% else %}bg-ink-900/5 text-ink-600 hover:bg-ink-900/10{% endif %} text-[11px] font-bold transition-colors">Tekin</button>
+                        <button type="submit" name="tier" value="TOP" class="px-2 py-1 rounded-full {% if s.effective_tier == 'TOP' or s.requested_tier == 'TOP' %}bg-amber-500 text-white{% else %}bg-amber-50 text-amber-700 hover:bg-amber-100{% endif %} text-[11px] font-bold transition-colors">▲ TOP</button>
+                        <button type="submit" name="tier" value="VIP" class="px-2 py-1 rounded-full {% if s.effective_tier == 'VIP' or s.requested_tier == 'VIP' %}ring-2 ring-amber-600{% endif %} bg-gradient-to-r from-amber-400 to-amber-500 text-white text-[11px] font-bold hover:opacity-90 transition-opacity">👑 VIP</button>
+                    </form>
                 </div>
                 <form method="post" action="{% url 'jobs:delete_seeker' s.pk %}" onsubmit="return confirm('Rostdan ham o\'chirilsinmi?');">
                     {% csrf_token %}

@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load static %}
 {% block title %}{{ t.nav_post_job }} — JIZZAX ISH{% endblock %}
 {% block content %}
 <section class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
@@ -6,6 +7,14 @@
     <h1 class="text-3xl font-extrabold text-ink-900">{{ t.nav_post_job }}</h1>
     <p class="text-ink-500 mt-2">Ish o'rni ma'lumotlarini to'ldiring — nomzodlar sizga to'g'ridan-to'g'ri murojaat qiladi.</p>
 
+    {% if limit_reached %}
+    <div class="mt-8 rounded-2xl bg-amber-50 border border-amber-200 p-6 text-center">
+        <p class="text-2xl mb-2">⏳</p>
+        <p class="font-bold text-amber-800">Kunlik e'lon joylash chegarasiga yetdingiz</p>
+        <p class="text-sm text-amber-700 mt-1">Bir kunda faqat {{ daily_limit }} ta e'lon joylash mumkin. Ertaga qayta urinib ko'ring.</p>
+        <a href="{% url 'jobs:my_postings' %}" class="inline-block mt-4 text-sm font-bold text-amber-700 hover:text-amber-800">Mening e'lonlarim →</a>
+    </div>
+    {% else %}
     <form method="post" class="mt-8 space-y-6 bg-white rounded-2xl border border-ink-900/5 shadow-sm p-6 sm:p-8">
         {% csrf_token %}
 
@@ -22,12 +31,16 @@
 
         <div>
             <label class="text-sm font-semibold text-ink-700">Yo'nalish *</label>
-            <select name="category" required class="mt-1.5 w-full rounded-xl border border-ink-900/10 px-4 py-2.5 text-sm">
+            <select name="category" id="category_select" required data-searchable data-placeholder="Yo'nalishni tanlang yoki qidiring" class="mt-1.5 w-full rounded-xl border border-ink-900/10 px-4 py-2.5 text-sm">
                 <option value="">Tanlang</option>
                 {% for c in categories %}
-                <option value="{{ c.id }}">{{ c.icon }} {{ c.name }}</option>
+                <option value="{{ c.id }}" data-keywords="{{ c.keywords }}">{{ c.icon }} {{ c.name }}</option>
                 {% endfor %}
+                <option value="boshqa">✏️ Boshqa (o'zim yozaman)</option>
             </select>
+            <div id="custom_category_wrap" class="hidden mt-2">
+                <input type="text" name="custom_category" placeholder="Masalan: Bog'bon, Tarjimon..." class="w-full rounded-xl border border-ink-900/10 px-4 py-2.5 text-sm">
+            </div>
         </div>
 
         <div>
@@ -50,21 +63,24 @@
             <p class="text-sm font-bold text-ink-900 mb-4">Ish haqi</p>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
                 <div>
-                    <label class="text-sm font-semibold text-ink-700">To'lov turi</label>
-                    <select name="salary_type" class="mt-1.5 w-full rounded-xl border border-ink-900/10 px-4 py-2.5 text-sm">
-                        <option value="MONTHLY">Oylik</option>
-                        <option value="DAILY">Kunlik</option>
+                    <label class="text-sm font-semibold text-ink-700">To'lov turi *</label>
+                    <select name="salary_type" id="salary_type" class="mt-1.5 w-full rounded-xl border border-ink-900/10 px-4 py-2.5 text-sm font-semibold">
+                        <option value="MONTHLY" {% if default_salary_type == 'MONTHLY' %}selected{% endif %}>Oylik</option>
+                        <option value="DAILY" {% if default_salary_type == 'DAILY' %}selected{% endif %}>☀️ Kunlik</option>
                         <option value="HOURLY">Soatlik</option>
                         <option value="NEGOTIABLE">Kelishilgan holda</option>
                     </select>
+                    {% if default_salary_type == 'DAILY' %}
+                    <p class="text-xs text-amber-600 font-semibold mt-1.5">☀️ Kunlik ish sifatida joylanmoqda</p>
+                    {% endif %}
                 </div>
                 <div>
                     <label class="text-sm font-semibold text-ink-700">Dan (so'm)</label>
-                    <input type="number" name="salary_min" min="0" step="10000" placeholder="2500000" class="mt-1.5 w-full rounded-xl border border-ink-900/10 px-4 py-2.5 text-sm">
+                    <input type="number" name="salary_min" min="0" step="1000" id="salary_min" placeholder="{% if default_salary_type == 'DAILY' %}100000{% else %}2500000{% endif %}" class="mt-1.5 w-full rounded-xl border border-ink-900/10 px-4 py-2.5 text-sm">
                 </div>
                 <div>
                     <label class="text-sm font-semibold text-ink-700">Gacha (so'm)</label>
-                    <input type="number" name="salary_max" min="0" step="10000" placeholder="3500000" class="mt-1.5 w-full rounded-xl border border-ink-900/10 px-4 py-2.5 text-sm">
+                    <input type="number" name="salary_max" min="0" step="1000" id="salary_max" placeholder="{% if default_salary_type == 'DAILY' %}150000{% else %}3500000{% endif %}" class="mt-1.5 w-full rounded-xl border border-ink-900/10 px-4 py-2.5 text-sm">
                 </div>
             </div>
         </div>
@@ -97,6 +113,45 @@
             </div>
         </div>
 
+        <div class="border-t border-dashed border-ink-900/10 pt-6">
+            <p class="text-sm font-bold text-ink-900 mb-4">Yosh chegarasi (ixtiyoriy)</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <div>
+                    <label class="text-sm font-semibold text-ink-700">Yoshdan</label>
+                    <input type="number" name="age_min" min="14" max="80" placeholder="18" class="mt-1.5 w-full rounded-xl border border-ink-900/10 px-4 py-2.5 text-sm">
+                </div>
+                <div>
+                    <label class="text-sm font-semibold text-ink-700">Yoshgacha</label>
+                    <input type="number" name="age_max" min="14" max="80" placeholder="35" class="mt-1.5 w-full rounded-xl border border-ink-900/10 px-4 py-2.5 text-sm">
+                </div>
+            </div>
+        </div>
+
+        <div class="border-t border-dashed border-ink-900/10 pt-6">
+            <p class="text-sm font-bold text-ink-900 mb-1">E'lon turini tanlang</p>
+            <p class="text-xs text-ink-500 mb-4">Pullik tariflar e'loningizni yuqorida va ko'proq odamga ko'rsatadi.</p>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <label class="tier-option cursor-pointer rounded-2xl border-2 border-ink-900/10 p-4 flex flex-col gap-1 transition-colors">
+                    <input type="radio" name="tier" value="FREE" checked class="sr-only">
+                    <span class="text-sm font-extrabold text-ink-900">Tekin</span>
+                    <span class="text-xs text-ink-500">Oddiy navbatda, bepul</span>
+                    <span class="text-lg font-extrabold text-ink-900 mt-2">0 so'm</span>
+                </label>
+                <label class="tier-option cursor-pointer rounded-2xl border-2 border-ink-900/10 p-4 flex flex-col gap-1 transition-colors">
+                    <input type="radio" name="tier" value="TOP" class="sr-only">
+                    <span class="text-sm font-extrabold text-amber-700">▲ TOP</span>
+                    <span class="text-xs text-ink-500">3 kun davomida VIP'dan keyin yuqorida turadi</span>
+                    <span class="text-lg font-extrabold text-amber-600 mt-2">10 000 so'm</span>
+                </label>
+                <label class="tier-option cursor-pointer rounded-2xl border-2 border-ink-900/10 p-4 flex flex-col gap-1 transition-colors">
+                    <input type="radio" name="tier" value="VIP" class="sr-only">
+                    <span class="text-sm font-extrabold text-amber-700">👑 VIP</span>
+                    <span class="text-xs text-ink-500">5 kun davomida eng tepada turadi</span>
+                    <span class="text-lg font-extrabold text-amber-600 mt-2">15 000 so'm</span>
+                </label>
+            </div>
+        </div>
+
         <div class="border-t border-dashed border-ink-900/10 pt-6 grid grid-cols-1 sm:grid-cols-2 gap-5">
             <div class="sm:col-span-2">
                 <label class="text-sm font-semibold text-ink-700">Manzil *</label>
@@ -112,7 +167,59 @@
             </div>
         </div>
 
-        <button type="submit" class="w-full rounded-xl bg-brand-500 text-white font-bold px-4 py-3.5 hover:bg-brand-600 transition-colors">Ish o'rnini joylash</button>
+        <button type="submit" id="submit_btn" class="w-full rounded-xl bg-brand-500 text-white font-bold px-4 py-3.5 hover:bg-brand-600 transition-colors">Ish o'rnini joylash — tekin</button>
     </form>
+    {% endif %}
 </section>
+<style>
+    .tier-option:has(input:checked) {
+        border-color: var(--color-amber-500, #f59e0b);
+        background: color-mix(in srgb, var(--color-amber-500, #f59e0b) 8%, white);
+    }
+</style>
+<script>
+(function () {
+    var select = document.getElementById('salary_type');
+    var min = document.getElementById('salary_min');
+    var max = document.getElementById('salary_max');
+    var placeholders = {
+        MONTHLY: ['2500000', '3500000'],
+        DAILY: ['100000', '150000'],
+        HOURLY: ['15000', '25000'],
+        NEGOTIABLE: ['', ''],
+    };
+    select.addEventListener('change', function () {
+        var p = placeholders[select.value] || placeholders.MONTHLY;
+        min.placeholder = p[0];
+        max.placeholder = p[1];
+    });
+
+    var tierInputs = document.querySelectorAll('input[name="tier"]');
+    var submitBtn = document.getElementById('submit_btn');
+    var labels = {
+        FREE: "Ish o'rnini joylash — tekin",
+        TOP: "Davom etish — 10 000 so'm to'lash",
+        VIP: "Davom etish — 15 000 so'm to'lash",
+    };
+    tierInputs.forEach(function (input) {
+        input.addEventListener('change', function () {
+            submitBtn.textContent = labels[input.value] || labels.FREE;
+        });
+    });
+
+    var categorySelect = document.getElementById('category_select');
+    var customWrap = document.getElementById('custom_category_wrap');
+    var customInput = customWrap.querySelector('input');
+    categorySelect.addEventListener('change', function () {
+        if (categorySelect.value === 'boshqa') {
+            customWrap.classList.remove('hidden');
+            customInput.required = true;
+        } else {
+            customWrap.classList.add('hidden');
+            customInput.required = false;
+        }
+    });
+})();
+</script>
+<script src="{% static 'js/searchable-select.js' %}"></script>
 {% endblock %}

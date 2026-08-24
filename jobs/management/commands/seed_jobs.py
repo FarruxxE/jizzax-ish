@@ -7,18 +7,18 @@ from django.utils.text import slugify
 from jobs.models import Category, Vacancy, JobSeeker
 
 CATEGORIES = [
-    {'name': 'Qurilish', 'icon': '🏗️', 'order': 1},
-    {'name': 'Savdo', 'icon': '🛒', 'order': 2},
-    {'name': "Ta'lim", 'icon': '📚', 'order': 3},
-    {'name': 'Tibbiyot', 'icon': '🏥', 'order': 4},
-    {'name': 'IT va dasturlash', 'icon': '💻', 'order': 5},
-    {'name': 'Oshxona va restoran', 'icon': '🍽️', 'order': 6},
-    {'name': 'Transport', 'icon': '🚚', 'order': 7},
-    {'name': 'Ishlab chiqarish', 'icon': '🏭', 'order': 8},
-    {'name': 'Ofis va boshqaruv', 'icon': '💼', 'order': 9},
-    {'name': "Qishloq xo'jaligi", 'icon': '🌾', 'order': 10},
-    {'name': "Go'zallik va salomatlik", 'icon': '💇', 'order': 11},
-    {'name': 'Ustalar', 'icon': '🔧', 'order': 12},
+    {'name': 'Qurilish', 'icon': '🏗️', 'order': 1, 'keywords': "quruvchi, binokor, malyar, shtukatur, payvandchi, svarshik, plitkachi, boyoqchi, tomchi, prorab, brigadir"},
+    {'name': 'Savdo', 'icon': '🛒', 'order': 2, 'keywords': "sotuvchi, konsultant, kassir, menejer, merchandayzer, do'kon, market, sklad, ombor"},
+    {'name': "Ta'lim", 'icon': '📚', 'order': 3, 'keywords': "o'qituvchi, ustoz, repetitor, tarbiyachi, bog'cha, maktab, professor, dotsent, murabbiy"},
+    {'name': 'Tibbiyot', 'icon': '🏥', 'order': 4, 'keywords': "shifokor, doktor, hamshira, farmatsevt, dorixona, stomatolog, tish shifokori, akusher, feldsher"},
+    {'name': 'IT va dasturlash', 'icon': '💻', 'order': 5, 'keywords': "dasturchi, dasturlash, IT, kompyuter, SMM, dizayner, veb, frontend, backend, texnik, sistema administratori"},
+    {'name': 'Oshxona va restoran', 'icon': '🍽️', 'order': 6, 'keywords': "oshpaz, ofitsiant, barmen, konditer, non yopuvchi, kafe, restoran, fast-food"},
+    {'name': 'Transport', 'icon': '🚚', 'order': 7, 'keywords': "haydovchi, yuk mashinasi, taksi, kuryer, ekspeditor, avtobus"},
+    {'name': 'Ishlab chiqarish', 'icon': '🏭', 'order': 8, 'keywords': "fabrika, zavod, ishchi, operator, elektrik, tikuvchi, stanok, sex"},
+    {'name': 'Ofis va boshqaruv', 'icon': '💼', 'order': 9, 'keywords': "menejer, direktor, kotib, sekretar, ofis, mudir, rahbar, koordinator, HR"},
+    {'name': "Qishloq xo'jaligi", 'icon': '🌾', 'order': 10, 'keywords': "fermer, dehqon, chorvachilik, bog'bon, traktorchi, agronom"},
+    {'name': "Go'zallik va salomatlik", 'icon': '💇', 'order': 11, 'keywords': "sartarosh, kosmetolog, massajist, manikyur, salon, go'zallik"},
+    {'name': 'Ustalar', 'icon': '🔧', 'order': 12, 'keywords': "santexnik, elektrik, mexanik, avtomexanik, kondinsioner, mebel, usta, ta'mirlash"},
 ]
 
 ADDRESSES = [
@@ -152,7 +152,10 @@ class Command(BaseCommand):
         for data in CATEGORIES:
             slug = slugify(data['name'])
             cat, _ = Category.objects.update_or_create(
-                slug=slug, defaults={'name': data['name'], 'icon': data['icon'], 'order': data['order']},
+                slug=slug, defaults={
+                    'name': data['name'], 'icon': data['icon'], 'order': data['order'],
+                    'keywords': data.get('keywords', ''),
+                },
             )
             cat_objs[data['name']] = cat
 

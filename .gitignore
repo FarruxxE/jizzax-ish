@@ -7,3 +7,5 @@ staticfiles/
 .claude/
 tailwindcss-cli
 *.log
+run_server_forever.sh
+run_bot_forever.sh

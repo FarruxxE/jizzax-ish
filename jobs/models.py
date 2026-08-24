@@ -8,6 +8,7 @@ class Category(models.Model):
     slug = models.SlugField(max_length=120, unique=True)
     icon = models.CharField(max_length=10, default='💼')
     order = models.PositiveSmallIntegerField(default=0)
+    keywords = models.CharField(max_length=500, blank=True, help_text="Qidiruvda topilishi uchun kasb nomlari, vergul bilan ajratilgan")
 
     class Meta:
         ordering = ['order', 'name']
@@ -49,6 +50,20 @@ class Vacancy(models.Model):
         (STATUS_CLOSED, 'Yopilgan'),
     ]
 
+    TIER_FREE = 'FREE'
+    TIER_TOP = 'TOP'
+    TIER_VIP = 'VIP'
+    TIER_CHOICES = [
+        (TIER_FREE, "Tekin"),
+        (TIER_TOP, "TOP"),
+        (TIER_VIP, "VIP"),
+    ]
+    TIER_PRICES = {
+        TIER_FREE: 0,
+        TIER_TOP: 10000,
+        TIER_VIP: 15000,
+    }
+
     title = models.CharField(max_length=150)
     slug = models.SlugField(max_length=180, unique=True)
     category = models.ForeignKey(Category, related_name='vacancies', on_delete=models.CASCADE)
@@ -70,6 +85,9 @@ class Vacancy(models.Model):
 
     address = models.CharField(max_length=255)
 
+    age_min = models.PositiveSmallIntegerField(null=True, blank=True)
+    age_max = models.PositiveSmallIntegerField(null=True, blank=True)
+
     phone = models.CharField(max_length=30)
     telegram = models.CharField(max_length=100, blank=True)
 
@@ -77,6 +95,10 @@ class Vacancy(models.Model):
     is_featured = models.BooleanField(default=False)
     status = models.CharField(max_length=10, choices=STATUS_CHOICES, default=STATUS_ACTIVE)
     views_count = models.PositiveIntegerField(default=0)
+
+    tier = models.CharField(max_length=6, choices=TIER_CHOICES, default=TIER_FREE)
+    tier_expires_at = models.DateTimeField(null=True, blank=True)
+    requested_tier = models.CharField(max_length=6, choices=TIER_CHOICES, null=True, blank=True)
 
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -105,6 +127,24 @@ class Vacancy(models.Model):
             return f'{self.work_start.strftime("%H:%M")}–{self.work_end.strftime("%H:%M")}, haftada {self.days_per_week} kun'
         return f'Haftada {self.days_per_week} kun'
 
+    @property
+    def effective_tier(self):
+        if self.tier in (self.TIER_TOP, self.TIER_VIP) and self.tier_expires_at:
+            from django.utils import timezone
+            if timezone.now() > self.tier_expires_at:
+                return self.TIER_FREE
+        return self.tier
+
+    @property
+    def age_range_display(self):
+        if self.age_min and self.age_max:
+            return f'{self.age_min}–{self.age_max} yosh'
+        if self.age_min:
+            return f'{self.age_min} yoshdan'
+        if self.age_max:
+            return f'{self.age_max} yoshgacha'
+        return None
+
 
 class JobSeeker(models.Model):
     full_name = models.CharField(max_length=150)
@@ -117,6 +157,10 @@ class JobSeeker(models.Model):
     bio = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
+    tier = models.CharField(max_length=6, choices=Vacancy.TIER_CHOICES, default=Vacancy.TIER_FREE)
+    tier_expires_at = models.DateTimeField(null=True, blank=True)
+    requested_tier = models.CharField(max_length=6, choices=Vacancy.TIER_CHOICES, null=True, blank=True)
+
     class Meta:
         ordering = ['-created_at']
 
@@ -128,6 +172,14 @@ class JobSeeker(models.Model):
         if not self.expected_salary:
             return None
         return f'{self.expected_salary:,}'.replace(',', ' ')
+
+    @property
+    def effective_tier(self):
+        if self.tier in (Vacancy.TIER_TOP, Vacancy.TIER_VIP) and self.tier_expires_at:
+            from django.utils import timezone
+            if timezone.now() > self.tier_expires_at:
+                return Vacancy.TIER_FREE
+        return self.tier
 
 
 class TelegramSubscriber(models.Model):

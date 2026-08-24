@@ -107,6 +107,9 @@ DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'no-reply@jizzaxish.uz
 TELEGRAM_BOT_TOKEN = os.environ.get('TELEGRAM_BOT_TOKEN', '')
 SITE_URL = os.environ.get('SITE_URL', 'http://localhost:8020')
 
+STRIPE_PUBLISHABLE_KEY = os.environ.get('STRIPE_PUBLISHABLE_KEY', '')
+STRIPE_SECRET_KEY = os.environ.get('STRIPE_SECRET_KEY', '')
+
 LOGIN_URL = 'jobs:login'
 LOGIN_REDIRECT_URL = 'jobs:home'
 LOGOUT_REDIRECT_URL = 'jobs:home'

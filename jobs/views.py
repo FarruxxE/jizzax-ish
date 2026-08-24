@@ -5,22 +5,92 @@ from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib.auth.models import User
 from django.core.mail import send_mail
 from django.core.paginator import Paginator
-from django.db.models import Q
+from django.db.models import Case, IntegerField, Q, Value, When
 from django.shortcuts import render, get_object_or_404, redirect
+from django.urls import reverse
+from django.utils import timezone
 from django.utils.text import slugify
 
+import stripe
+
 from .models import Category, Vacancy, JobSeeker, TelegramSubscriber, LoginCode
-from .telegram_notify import notify_new_vacancy, send_login_code
+from .telegram_notify import notify_new_vacancy, notify_matching_seekers, send_login_code
 
 staff_required = user_passes_test(lambda u: u.is_active and u.is_staff)
+
+# TODO: haqiqiy Uzcard/Humo karta raqamini shu yerga qo'ying
+PAYMENT_CARD_NUMBER = '0000 0000 0000 0000'
+PAYMENT_CARD_OWNER = 'F. ERKINOV'
+PAYMENT_ADMIN_TELEGRAM = '@farrux_erkinovvv'
+
+TIER_DURATION_DAYS = {
+    Vacancy.TIER_TOP: 3,
+    Vacancy.TIER_VIP: 5,
+}
+
+
+def tier_expiry(tier):
+    days = TIER_DURATION_DAYS.get(tier)
+    return timezone.now() + timezone.timedelta(days=days) if days else None
+
+
+DAILY_POST_LIMIT = 3
+
+
+def daily_post_count(user, model):
+    since = timezone.now() - timezone.timedelta(hours=24)
+    return model.objects.filter(posted_by=user, created_at__gte=since).count()
+
+
+def resolve_category(category_id, custom_name):
+    """Handles the 'Boshqa (o'zim yozaman)' option — get_or_create a Category
+    from the free-typed name instead of picking from the fixed list."""
+    if category_id == 'boshqa':
+        custom_name = (custom_name or '').strip()
+        if not custom_name:
+            return None
+        category, _ = Category.objects.get_or_create(
+            slug=slugify(custom_name),
+            defaults={'name': custom_name, 'icon': '💼', 'order': 99},
+        )
+        return category
+    return Category.objects.filter(pk=category_id).first()
+
+
+def rank_by_tier(queryset):
+    """Order a Vacancy queryset: unexpired VIP first, then unexpired TOP, then
+    everything else, newest first within each tier — closed listings sink to the bottom."""
+    now = timezone.now()
+    return queryset.annotate(
+        _tier_rank=Case(
+            When(status=Vacancy.STATUS_CLOSED, then=Value(9)),
+            When(tier=Vacancy.TIER_VIP, tier_expires_at__gt=now, then=Value(0)),
+            When(tier=Vacancy.TIER_TOP, tier_expires_at__gt=now, then=Value(1)),
+            default=Value(2),
+            output_field=IntegerField(),
+        )
+    ).order_by('_tier_rank', '-created_at')
+
+
+def rank_seekers_by_tier(queryset):
+    """Same idea as rank_by_tier but for JobSeeker, which has no status field."""
+    now = timezone.now()
+    return queryset.annotate(
+        _tier_rank=Case(
+            When(tier=Vacancy.TIER_VIP, tier_expires_at__gt=now, then=Value(0)),
+            When(tier=Vacancy.TIER_TOP, tier_expires_at__gt=now, then=Value(1)),
+            default=Value(2),
+            output_field=IntegerField(),
+        )
+    ).order_by('_tier_rank', '-created_at')
 
 
 def home(request):
     categories = Category.objects.all()
-    urgent = Vacancy.objects.filter(status=Vacancy.STATUS_ACTIVE, is_urgent=True)[:6]
     featured = Vacancy.objects.filter(status=Vacancy.STATUS_ACTIVE, is_featured=True)[:8]
-    latest = Vacancy.objects.filter(status=Vacancy.STATUS_ACTIVE)[:8]
-    seekers = JobSeeker.objects.all()[:4]
+    latest = rank_by_tier(Vacancy.objects.all())[:8]
+    daily_jobs = rank_by_tier(Vacancy.objects.filter(salary_type=Vacancy.SALARY_DAILY))[:6]
+    seekers = rank_seekers_by_tier(JobSeeker.objects.all())[:4]
     stats = {
         'vacancies_count': Vacancy.objects.filter(status=Vacancy.STATUS_ACTIVE).count(),
         'companies_count': Vacancy.objects.values('company_name').distinct().count(),
@@ -29,16 +99,16 @@ def home(request):
     }
     return render(request, 'jobs/home.html', {
         'categories': categories,
-        'urgent': urgent,
         'featured': featured,
         'latest': latest,
+        'daily_jobs': daily_jobs,
         'seekers': seekers,
         'stats': stats,
     })
 
 
 def vacancy_list(request):
-    vacancies = Vacancy.objects.filter(status=Vacancy.STATUS_ACTIVE).select_related('category')
+    vacancies = rank_by_tier(Vacancy.objects.select_related('category'))
 
     q = request.GET.get('q', '').strip()
     category = request.GET.get('category', '')
@@ -88,7 +158,17 @@ def vacancy_detail(request, slug):
 @login_required
 def post_job(request):
     categories = Category.objects.all()
+    default_salary_type = Vacancy.SALARY_DAILY if request.GET.get('turi') == 'kunlik' else Vacancy.SALARY_MONTHLY
+    posts_today = daily_post_count(request.user, Vacancy)
+    limit_reached = posts_today >= DAILY_POST_LIMIT
+
     if request.method == 'POST':
+        if limit_reached:
+            messages.error(request, f"Kuniga faqat {DAILY_POST_LIMIT} ta e'lon joylash mumkin. Ertaga qayta urinib ko'ring.")
+            return render(request, 'jobs/post_job.html', {
+                'categories': categories, 'default_salary_type': default_salary_type,
+                'limit_reached': limit_reached, 'posts_today': posts_today, 'daily_limit': DAILY_POST_LIMIT,
+            })
         title = request.POST.get('title', '').strip()
         company_name = request.POST.get('company_name', '').strip()
         category_id = request.POST.get('category')
@@ -102,12 +182,18 @@ def post_job(request):
         work_start = request.POST.get('work_start') or None
         work_end = request.POST.get('work_end') or None
         days_per_week = request.POST.get('days_per_week') or 6
+        age_min = request.POST.get('age_min') or None
+        age_max = request.POST.get('age_max') or None
         address = request.POST.get('address', '').strip()
         phone = request.POST.get('phone', '').strip()
         telegram = request.POST.get('telegram', '').strip()
+        tier_choice = request.POST.get('tier', Vacancy.TIER_FREE)
+        if tier_choice not in (Vacancy.TIER_FREE, Vacancy.TIER_TOP, Vacancy.TIER_VIP):
+            tier_choice = Vacancy.TIER_FREE
 
-        if title and company_name and category_id and description and address and phone:
-            category = get_object_or_404(Category, pk=category_id)
+        category = resolve_category(category_id, request.POST.get('custom_category')) if category_id else None
+
+        if title and company_name and category and description and address and phone:
             base_slug = slugify(f'{title}-{company_name}') or 'vakansiya'
             slug = base_slug
             n = 1
@@ -120,8 +206,10 @@ def post_job(request):
                 description=description, requirements=requirements, benefits=benefits,
                 salary_type=salary_type, salary_min=salary_min, salary_max=salary_max,
                 work_type=work_type, work_start=work_start, work_end=work_end,
-                days_per_week=days_per_week, address=address, phone=phone, telegram=telegram,
+                days_per_week=days_per_week, age_min=age_min, age_max=age_max,
+                address=address, phone=phone, telegram=telegram,
                 posted_by=request.user,
+                requested_tier=tier_choice if tier_choice != Vacancy.TIER_FREE else None,
             )
             try:
                 send_mail(
@@ -137,16 +225,208 @@ def post_job(request):
                 notify_new_vacancy(vacancy)
             except Exception:
                 pass
-            messages.success(request, "Ish o'rningiz muvaffaqiyatli joylandi!")
-            return redirect(vacancy.get_absolute_url())
+            try:
+                notify_matching_seekers(vacancy)
+            except Exception:
+                pass
+
+            if tier_choice == Vacancy.TIER_FREE:
+                messages.success(request, "Ish o'rningiz muvaffaqiyatli joylandi!")
+                return redirect('jobs:home')
+            return redirect('jobs:payment_pending', slug=vacancy.slug)
         else:
             messages.error(request, "Iltimos, barcha majburiy maydonlarni to'ldiring.")
 
-    return render(request, 'jobs/post_job.html', {'categories': categories})
+    return render(request, 'jobs/post_job.html', {
+        'categories': categories, 'default_salary_type': default_salary_type,
+        'limit_reached': limit_reached, 'posts_today': posts_today, 'daily_limit': DAILY_POST_LIMIT,
+    })
+
+
+@login_required
+def payment_pending(request, slug):
+    vacancy = get_object_or_404(Vacancy, slug=slug, posted_by=request.user)
+    if not vacancy.requested_tier:
+        return redirect('jobs:home')
+    price = Vacancy.TIER_PRICES.get(vacancy.requested_tier, 0)
+    return render(request, 'jobs/payment_pending.html', {
+        'vacancy': vacancy,
+        'price': price,
+        'card_number': PAYMENT_CARD_NUMBER,
+        'card_owner': PAYMENT_CARD_OWNER,
+        'admin_telegram': PAYMENT_ADMIN_TELEGRAM,
+        'stripe_enabled': bool(settings.STRIPE_SECRET_KEY),
+    })
+
+
+@login_required
+def confirm_payment_demo(request, slug):
+    """Temporary self-service demo confirm — stands in for real Payme/Click
+    processing until a payment gateway is wired up. Owner-only."""
+    vacancy = get_object_or_404(Vacancy, slug=slug, posted_by=request.user)
+    if request.method == 'POST' and vacancy.requested_tier:
+        vacancy.tier = vacancy.requested_tier
+        vacancy.tier_expires_at = tier_expiry(vacancy.tier)
+        vacancy.requested_tier = None
+        vacancy.save(update_fields=['tier', 'tier_expires_at', 'requested_tier'])
+        messages.success(request, f'"{vacancy.title}" endi {vacancy.tier} tarifida faol! (demo to\'lov)')
+        return redirect(vacancy.get_absolute_url())
+    return redirect('jobs:my_postings')
+
+
+@login_required
+def stripe_checkout(request, slug):
+    """Create a Stripe test-mode Checkout Session for a VIP/TOP purchase.
+    UZS is a 2-decimal currency on Stripe's side, so amounts are sent x100."""
+    vacancy = get_object_or_404(Vacancy, slug=slug, posted_by=request.user)
+    if not vacancy.requested_tier or not settings.STRIPE_SECRET_KEY:
+        return redirect('jobs:payment_pending', slug=slug)
+
+    price = Vacancy.TIER_PRICES.get(vacancy.requested_tier, 0)
+    stripe.api_key = settings.STRIPE_SECRET_KEY
+    try:
+        session = stripe.checkout.Session.create(
+            mode='payment',
+            payment_method_types=['card'],
+            line_items=[{
+                'price_data': {
+                    'currency': 'uzs',
+                    'product_data': {'name': f'{vacancy.requested_tier} e\'lon — {vacancy.title}'},
+                    'unit_amount': price * 100,
+                },
+                'quantity': 1,
+            }],
+            metadata={'vacancy_slug': vacancy.slug},
+            success_url=f'{settings.SITE_URL}{reverse("jobs:stripe_success", args=[vacancy.slug])}?session_id={{CHECKOUT_SESSION_ID}}',
+            cancel_url=f'{settings.SITE_URL}{reverse("jobs:payment_pending", args=[vacancy.slug])}',
+        )
+    except stripe.error.InvalidRequestError:
+        messages.error(
+            request,
+            f"Stripe {price:,} so'mlik to'lovni qabul qila olmaydi (minimal chegaradan past). "
+            "Iltimos, quyidagi \"To'landim (demo)\" yoki karta o'tkazmasi usulidan foydalaning.".replace(',', ' '),
+        )
+        return redirect('jobs:payment_pending', slug=slug)
+    return redirect(session.url, permanent=False)
+
+
+@login_required
+def stripe_success(request, slug):
+    vacancy = get_object_or_404(Vacancy, slug=slug, posted_by=request.user)
+    session_id = request.GET.get('session_id')
+    if not session_id or not vacancy.requested_tier or not settings.STRIPE_SECRET_KEY:
+        return redirect('jobs:payment_pending', slug=slug)
+
+    stripe.api_key = settings.STRIPE_SECRET_KEY
+    try:
+        session = stripe.checkout.Session.retrieve(session_id)
+    except Exception:
+        messages.error(request, "To'lovni tekshirib bo'lmadi. Qaytadan urinib ko'ring.")
+        return redirect('jobs:payment_pending', slug=slug)
+
+    if session.payment_status == 'paid' and session.metadata.vacancy_slug == vacancy.slug:
+        vacancy.tier = vacancy.requested_tier
+        vacancy.tier_expires_at = tier_expiry(vacancy.tier)
+        vacancy.requested_tier = None
+        vacancy.save(update_fields=['tier', 'tier_expires_at', 'requested_tier'])
+        messages.success(request, f'To\'lov muvaffaqiyatli! "{vacancy.title}" endi {vacancy.tier} tarifida faol.')
+        return redirect(vacancy.get_absolute_url())
+
+    messages.error(request, "To'lov tasdiqlanmadi.")
+    return redirect('jobs:payment_pending', slug=slug)
+
+
+@login_required
+def payment_pending_seeker(request, pk):
+    seeker = get_object_or_404(JobSeeker, pk=pk, posted_by=request.user)
+    if not seeker.requested_tier:
+        return redirect('jobs:home')
+    price = Vacancy.TIER_PRICES.get(seeker.requested_tier, 0)
+    return render(request, 'jobs/payment_pending_seeker.html', {
+        'seeker': seeker,
+        'price': price,
+        'card_number': PAYMENT_CARD_NUMBER,
+        'card_owner': PAYMENT_CARD_OWNER,
+        'admin_telegram': PAYMENT_ADMIN_TELEGRAM,
+        'stripe_enabled': bool(settings.STRIPE_SECRET_KEY),
+    })
+
+
+@login_required
+def confirm_payment_demo_seeker(request, pk):
+    seeker = get_object_or_404(JobSeeker, pk=pk, posted_by=request.user)
+    if request.method == 'POST' and seeker.requested_tier:
+        seeker.tier = seeker.requested_tier
+        seeker.tier_expires_at = tier_expiry(seeker.tier)
+        seeker.requested_tier = None
+        seeker.save(update_fields=['tier', 'tier_expires_at', 'requested_tier'])
+        messages.success(request, f'"{seeker.full_name}" rezyumesi endi {seeker.tier} tarifida faol! (demo to\'lov)')
+        return redirect('jobs:seeker_list')
+    return redirect('jobs:my_postings')
+
+
+@login_required
+def stripe_checkout_seeker(request, pk):
+    seeker = get_object_or_404(JobSeeker, pk=pk, posted_by=request.user)
+    if not seeker.requested_tier or not settings.STRIPE_SECRET_KEY:
+        return redirect('jobs:payment_pending_seeker', pk=pk)
+
+    price = Vacancy.TIER_PRICES.get(seeker.requested_tier, 0)
+    stripe.api_key = settings.STRIPE_SECRET_KEY
+    try:
+        session = stripe.checkout.Session.create(
+            mode='payment',
+            payment_method_types=['card'],
+            line_items=[{
+                'price_data': {
+                    'currency': 'uzs',
+                    'product_data': {'name': f'{seeker.requested_tier} rezyume — {seeker.full_name}'},
+                    'unit_amount': price * 100,
+                },
+                'quantity': 1,
+            }],
+            metadata={'seeker_pk': str(seeker.pk)},
+            success_url=f'{settings.SITE_URL}{reverse("jobs:stripe_success_seeker", args=[seeker.pk])}?session_id={{CHECKOUT_SESSION_ID}}',
+            cancel_url=f'{settings.SITE_URL}{reverse("jobs:payment_pending_seeker", args=[seeker.pk])}',
+        )
+    except stripe.error.InvalidRequestError:
+        messages.error(
+            request,
+            f"Stripe {price:,} so'mlik to'lovni qabul qila olmaydi (minimal chegaradan past). "
+            "Iltimos, quyidagi \"To'landim (demo)\" yoki karta o'tkazmasi usulidan foydalaning.".replace(',', ' '),
+        )
+        return redirect('jobs:payment_pending_seeker', pk=pk)
+    return redirect(session.url, permanent=False)
+
+
+@login_required
+def stripe_success_seeker(request, pk):
+    seeker = get_object_or_404(JobSeeker, pk=pk, posted_by=request.user)
+    session_id = request.GET.get('session_id')
+    if not session_id or not seeker.requested_tier or not settings.STRIPE_SECRET_KEY:
+        return redirect('jobs:payment_pending_seeker', pk=pk)
+
+    stripe.api_key = settings.STRIPE_SECRET_KEY
+    try:
+        session = stripe.checkout.Session.retrieve(session_id)
+    except Exception:
+        messages.error(request, "To'lovni tekshirib bo'lmadi. Qaytadan urinib ko'ring.")
+        return redirect('jobs:payment_pending_seeker', pk=pk)
+
+    if session.payment_status == 'paid' and session.metadata.seeker_pk == str(seeker.pk):
+        seeker.tier = seeker.requested_tier
+        seeker.tier_expires_at = tier_expiry(seeker.tier)
+        seeker.requested_tier = None
+        seeker.save(update_fields=['tier', 'tier_expires_at', 'requested_tier'])
+        messages.success(request, f'To\'lov muvaffaqiyatli! "{seeker.full_name}" rezyumesi endi {seeker.tier} tarifida faol.')
+        return redirect('jobs:seeker_list')
+
+    messages.error(request, "To'lov tasdiqlanmadi.")
+    return redirect('jobs:payment_pending_seeker', pk=pk)
 
 
 def seeker_list(request):
-    seekers = JobSeeker.objects.select_related('category')
+    seekers = rank_seekers_by_tier(JobSeeker.objects.select_related('category'))
     category = request.GET.get('category', '')
     if category:
         seekers = seekers.filter(category__slug=category)
@@ -164,7 +444,16 @@ def seeker_list(request):
 @login_required
 def post_resume(request):
     categories = Category.objects.all()
+    posts_today = daily_post_count(request.user, JobSeeker)
+    limit_reached = posts_today >= DAILY_POST_LIMIT
+
     if request.method == 'POST':
+        if limit_reached:
+            messages.error(request, f"Kuniga faqat {DAILY_POST_LIMIT} ta rezyume joylash mumkin. Ertaga qayta urinib ko'ring.")
+            return render(request, 'jobs/post_resume.html', {
+                'categories': categories, 'limit_reached': limit_reached,
+                'posts_today': posts_today, 'daily_limit': DAILY_POST_LIMIT,
+            })
         full_name = request.POST.get('full_name', '').strip()
         category_id = request.POST.get('category')
         desired_position = request.POST.get('desired_position', '').strip()
@@ -172,20 +461,30 @@ def post_resume(request):
         expected_salary = request.POST.get('expected_salary') or None
         phone = request.POST.get('phone', '').strip()
         bio = request.POST.get('bio', '').strip()
+        tier_choice = request.POST.get('tier', Vacancy.TIER_FREE)
+        if tier_choice not in (Vacancy.TIER_FREE, Vacancy.TIER_TOP, Vacancy.TIER_VIP):
+            tier_choice = Vacancy.TIER_FREE
 
-        if full_name and category_id and desired_position and phone:
-            category = get_object_or_404(Category, pk=category_id)
+        category = resolve_category(category_id, request.POST.get('custom_category')) if category_id else None
+
+        if full_name and category and desired_position and phone:
             seeker = JobSeeker.objects.create(
                 full_name=full_name, category=category, desired_position=desired_position,
                 experience_years=experience_years, expected_salary=expected_salary,
                 phone=phone, bio=bio, posted_by=request.user,
+                requested_tier=tier_choice if tier_choice != Vacancy.TIER_FREE else None,
             )
+            if tier_choice != Vacancy.TIER_FREE:
+                return redirect('jobs:payment_pending_seeker', pk=seeker.pk)
             matches = Vacancy.objects.filter(category=category, status=Vacancy.STATUS_ACTIVE)[:6]
             return render(request, 'jobs/resume_matches.html', {'seeker': seeker, 'matches': matches})
         else:
             messages.error(request, "Iltimos, barcha majburiy maydonlarni to'ldiring.")
 
-    return render(request, 'jobs/post_resume.html', {'categories': categories})
+    return render(request, 'jobs/post_resume.html', {
+        'categories': categories, 'limit_reached': limit_reached,
+        'posts_today': posts_today, 'daily_limit': DAILY_POST_LIMIT,
+    })
 
 
 def about(request):
@@ -194,6 +493,14 @@ def about(request):
 
 def contact(request):
     return render(request, 'jobs/contact.html')
+
+
+def terms(request):
+    return render(request, 'jobs/terms.html')
+
+
+def privacy(request):
+    return render(request, 'jobs/privacy.html')
 
 
 def set_language(request):
@@ -264,6 +571,19 @@ def my_postings(request):
 
 
 @login_required
+def toggle_vacancy(request, slug):
+    vacancy = get_object_or_404(Vacancy, slug=slug, posted_by=request.user)
+    if request.method == 'POST':
+        vacancy.status = Vacancy.STATUS_CLOSED if vacancy.status == Vacancy.STATUS_ACTIVE else Vacancy.STATUS_ACTIVE
+        vacancy.save(update_fields=['status'])
+        if vacancy.status == Vacancy.STATUS_CLOSED:
+            messages.success(request, f'"{vacancy.title}" endi faolsiz — ro\'yxatlarda ko\'rinmaydi.')
+        else:
+            messages.success(request, f'"{vacancy.title}" qayta faollashtirildi.')
+    return redirect('jobs:my_postings')
+
+
+@login_required
 def delete_vacancy(request, slug):
     vacancy = get_object_or_404(Vacancy, slug=slug, posted_by=request.user)
     if request.method == 'POST':
@@ -273,11 +593,45 @@ def delete_vacancy(request, slug):
 
 
 @login_required
+def upgrade_tier(request, slug):
+    vacancy = get_object_or_404(Vacancy, slug=slug, posted_by=request.user)
+    tier_choice = request.POST.get('tier')
+    if request.method == 'POST' and tier_choice in (Vacancy.TIER_TOP, Vacancy.TIER_VIP):
+        vacancy.requested_tier = tier_choice
+        vacancy.save(update_fields=['requested_tier'])
+        return redirect('jobs:payment_pending', slug=slug)
+    if request.method == 'POST' and tier_choice == Vacancy.TIER_FREE:
+        vacancy.tier = Vacancy.TIER_FREE
+        vacancy.tier_expires_at = None
+        vacancy.requested_tier = None
+        vacancy.save(update_fields=['tier', 'tier_expires_at', 'requested_tier'])
+        messages.success(request, f'"{vacancy.title}" endi tekin tarifda.')
+    return redirect('jobs:my_postings')
+
+
+@login_required
 def delete_seeker(request, pk):
     seeker = get_object_or_404(JobSeeker, pk=pk, posted_by=request.user)
     if request.method == 'POST':
         seeker.delete()
         messages.success(request, "Rezyume o'chirildi.")
+    return redirect('jobs:my_postings')
+
+
+@login_required
+def upgrade_tier_seeker(request, pk):
+    seeker = get_object_or_404(JobSeeker, pk=pk, posted_by=request.user)
+    tier_choice = request.POST.get('tier')
+    if request.method == 'POST' and tier_choice in (Vacancy.TIER_TOP, Vacancy.TIER_VIP):
+        seeker.requested_tier = tier_choice
+        seeker.save(update_fields=['requested_tier'])
+        return redirect('jobs:payment_pending_seeker', pk=pk)
+    if request.method == 'POST' and tier_choice == Vacancy.TIER_FREE:
+        seeker.tier = Vacancy.TIER_FREE
+        seeker.tier_expires_at = None
+        seeker.requested_tier = None
+        seeker.save(update_fields=['tier', 'tier_expires_at', 'requested_tier'])
+        messages.success(request, f'"{seeker.full_name}" rezyumesi endi tekin tarifda.')
     return redirect('jobs:my_postings')
 
 
@@ -335,6 +689,18 @@ def admin_delete_vacancy(request, slug):
 
 
 @staff_required
+def admin_confirm_payment(request, slug):
+    vacancy = get_object_or_404(Vacancy, slug=slug)
+    if request.method == 'POST' and vacancy.requested_tier:
+        vacancy.tier = vacancy.requested_tier
+        vacancy.tier_expires_at = tier_expiry(vacancy.tier)
+        vacancy.requested_tier = None
+        vacancy.save(update_fields=['tier', 'tier_expires_at', 'requested_tier'])
+        messages.success(request, f'"{vacancy.title}" endi {vacancy.tier} tarifida faol.')
+    return redirect('jobs:admin_vacancies')
+
+
+@staff_required
 def admin_seekers(request):
     seekers = JobSeeker.objects.select_related('category', 'posted_by').order_by('-created_at')
     q = request.GET.get('q', '').strip()
@@ -351,6 +717,18 @@ def admin_delete_seeker(request, pk):
     if request.method == 'POST':
         seeker.delete()
         messages.success(request, "Rezyume o'chirildi.")
+    return redirect('jobs:admin_seekers')
+
+
+@staff_required
+def admin_confirm_payment_seeker(request, pk):
+    seeker = get_object_or_404(JobSeeker, pk=pk)
+    if request.method == 'POST' and seeker.requested_tier:
+        seeker.tier = seeker.requested_tier
+        seeker.tier_expires_at = tier_expiry(seeker.tier)
+        seeker.requested_tier = None
+        seeker.save(update_fields=['tier', 'tier_expires_at', 'requested_tier'])
+        messages.success(request, f'"{seeker.full_name}" rezyumesi endi {seeker.tier} tarifida faol.')
     return redirect('jobs:admin_seekers')
 
 

@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load i18n_extras %}
 {% block content %}
 
 <section class="relative overflow-hidden bg-brand-50">
@@ -13,7 +14,7 @@
         <div class="grid grid-cols-1 lg:grid-cols-5 gap-10 items-center">
             <div class="lg:col-span-3">
                 <span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white text-brand-700 text-xs font-bold shadow-sm mb-6">
-                    📍 Jizzax shahri · {{ stats.vacancies_count }}+ ochiq o'rin
+                    📍 {{ t.hero_badge_city }} · {{ stats.vacancies_count }}+ {{ t.hero_badge_openings }}
                 </span>
                 <h1 class="text-4xl sm:text-6xl font-extrabold text-ink-950 leading-[1.05] tracking-tight">
                     {{ t.hero_title }}
@@ -34,19 +35,19 @@
                 <div class="grid grid-cols-2 gap-4">
                     <div class="bg-ink-950 rounded-3xl p-6 text-white">
                         <p class="text-4xl font-extrabold">{{ stats.vacancies_count }}+</p>
-                        <p class="text-sm text-white/50 mt-1">Ish o'rinlari</p>
+                        <p class="text-sm text-white/50 mt-1">{{ t.stat_vacancies }}</p>
                     </div>
                     <div class="bg-teal-600 rounded-3xl p-6 text-white mt-8">
                         <p class="text-4xl font-extrabold">{{ stats.companies_count }}+</p>
-                        <p class="text-sm text-white/70 mt-1">Kompaniyalar</p>
+                        <p class="text-sm text-white/70 mt-1">{{ t.stat_companies }}</p>
                     </div>
                     <div class="bg-white rounded-3xl p-6 border-2 border-ink-950">
                         <p class="text-4xl font-extrabold text-ink-950">{{ stats.categories_count }}</p>
-                        <p class="text-sm text-ink-500 mt-1">Yo'nalishlar</p>
+                        <p class="text-sm text-ink-500 mt-1">{{ t.stat_categories }}</p>
                     </div>
                     <div class="bg-brand-500 rounded-3xl p-6 text-white mt-8">
                         <p class="text-4xl font-extrabold">24/7</p>
-                        <p class="text-sm text-white/70 mt-1">Onlayn</p>
+                        <p class="text-sm text-white/70 mt-1">{{ t.stat_online }}</p>
                     </div>
                 </div>
             </div>
@@ -57,8 +58,8 @@
 <section class="py-16">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-end justify-between mb-8">
         <div>
-            <h2 class="text-2xl sm:text-3xl font-extrabold text-ink-950">Kasb yo'nalishlari</h2>
-            <p class="text-ink-500 mt-2">Kerakli sohani tanlang</p>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-ink-950">{{ t.categories_title }}</h2>
+            <p class="text-ink-500 mt-2">{{ t.categories_subtitle }}</p>
         </div>
     </div>
 
@@ -68,54 +69,35 @@
            class="card-hover reveal snap-start shrink-0 w-40 flex flex-col items-start justify-between p-5 rounded-3xl {% cycle 'bg-ink-950 text-white' 'bg-brand-500 text-white' 'bg-teal-600 text-white' 'bg-white text-ink-950 border-2 border-ink-950' %} h-40">
             <span class="text-3xl">{{ cat.icon }}</span>
             <div>
-                <span class="block text-sm font-extrabold leading-tight">{{ cat.name }}</span>
-                <span class="block text-xs opacity-60 mt-1">{{ cat.vacancies.count }} ta o'rin</span>
+                <span class="block text-sm font-extrabold leading-tight">{% cat_name cat %}</span>
+                <span class="block text-xs opacity-60 mt-1">{{ cat.vacancies.count }} {{ t.openings_suffix }}</span>
             </div>
         </a>
         {% endfor %}
     </div>
 </section>
-
-{% if urgent %}
-<section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-    <div class="flex items-center gap-3 mb-8">
-        <span class="w-2.5 h-2.5 rounded-full bg-brand-500 animate-pulse"></span>
-        <h2 class="text-2xl font-extrabold text-ink-950">Tezkor ish o'rinlari</h2>
-    </div>
-    <div class="space-y-3">
-        {% for v in urgent %}
-        <a href="{{ v.get_absolute_url }}" class="reveal group flex items-center gap-5 rounded-2xl bg-white p-4 sm:p-5 border border-ink-950/5 hover:border-brand-300 hover:shadow-lg hover:shadow-brand-900/5 transition-all">
-            <div class="w-14 h-14 shrink-0 rounded-2xl bg-brand-50 flex items-center justify-center text-2xl">{{ v.category.icon }}</div>
-            <div class="flex-1 min-w-0">
-                <div class="flex items-center gap-2">
-                    <h3 class="font-bold text-ink-950 truncate">{{ v.title }}</h3>
-                    <span class="shrink-0 px-2 py-0.5 rounded-full bg-brand-500 text-white text-[10px] font-bold">TEZKOR</span>
-                </div>
-                <p class="text-sm text-ink-500 truncate">{{ v.company_name }} · {{ v.address }}</p>
-            </div>
-            <div class="shrink-0 text-right hidden sm:block">
-                <p class="text-sm font-extrabold text-teal-600">{{ v.salary_display }}</p>
-                <p class="text-xs text-ink-500 mt-0.5">{{ v.get_work_type_display }}</p>
-            </div>
-            <span class="shrink-0 w-9 h-9 rounded-full bg-ink-950/5 group-hover:bg-brand-500 group-hover:text-white flex items-center justify-center text-ink-950 transition-colors">→</span>
-        </a>
-        {% endfor %}
-    </div>
-</section>
-{% endif %}
 
 <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
     <div class="flex items-end justify-between mb-8">
-        <h2 class="text-2xl sm:text-3xl font-extrabold text-ink-950">So'nggi ish o'rinlari</h2>
-        <a href="{% url 'jobs:vacancy_list' %}" class="hidden sm:inline text-brand-600 font-semibold hover:text-brand-700">Barchasi →</a>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-ink-950">{{ t.latest_jobs_title }}</h2>
+        <a href="{% url 'jobs:vacancy_list' %}" class="hidden sm:inline text-brand-600 font-semibold hover:text-brand-700">{{ t.see_all }} →</a>
     </div>
 
     <div class="space-y-3">
         {% for v in latest %}
-        <a href="{{ v.get_absolute_url }}" class="reveal group flex items-center gap-5 rounded-2xl bg-white p-4 sm:p-5 border border-ink-950/5 hover:border-teal-300 hover:shadow-lg hover:shadow-ink-950/5 transition-all">
-            <div class="w-14 h-14 shrink-0 rounded-2xl bg-teal-50 flex items-center justify-center text-2xl">{{ v.category.icon }}</div>
+        <a href="{{ v.get_absolute_url }}" class="reveal group flex items-center gap-5 rounded-2xl bg-white p-4 sm:p-5 border transition-all{% if v.status == 'CLOSED' %} opacity-60 border-ink-950/5{% elif v.effective_tier == 'VIP' %} border-amber-300 bg-gradient-to-r from-amber-50/70 to-white shadow-md shadow-amber-900/5 hover:border-amber-400{% elif v.effective_tier == 'TOP' %} border-amber-200 hover:border-amber-300 hover:shadow-lg{% else %} border-ink-950/5 hover:border-teal-300 hover:shadow-lg hover:shadow-ink-950/5{% endif %}">
+            <div class="w-14 h-14 shrink-0 rounded-2xl bg-teal-50 flex items-center justify-center text-2xl{% if v.status == 'CLOSED' %} grayscale{% endif %}">{{ v.category.icon }}</div>
             <div class="flex-1 min-w-0">
-                <h3 class="font-bold text-ink-950 truncate">{{ v.title }}</h3>
+                <div class="flex items-center gap-2">
+                    <h3 class="font-bold text-ink-950 truncate">{{ v.title }}</h3>
+                    {% if v.status == 'CLOSED' %}
+                    <span class="shrink-0 px-2 py-0.5 rounded-full bg-ink-950/10 text-ink-500 text-[10px] font-bold">{{ t.badge_closed }}</span>
+                    {% elif v.effective_tier == 'VIP' %}
+                    <span class="shrink-0 inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-gradient-to-r from-amber-400 to-amber-500 text-white text-[10px] font-extrabold shadow-sm">👑 VIP</span>
+                    {% elif v.effective_tier == 'TOP' %}
+                    <span class="shrink-0 inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 text-[10px] font-extrabold">▲ TOP</span>
+                    {% endif %}
+                </div>
                 <p class="text-sm text-ink-500 truncate">{{ v.company_name }} · {{ v.address }}</p>
             </div>
             <div class="shrink-0 text-right hidden sm:block">
@@ -125,23 +107,61 @@
             <span class="shrink-0 w-9 h-9 rounded-full bg-ink-950/5 group-hover:bg-teal-600 group-hover:text-white flex items-center justify-center text-ink-950 transition-colors">→</span>
         </a>
         {% empty %}
-        <p class="text-center text-ink-500">Hozircha ish o'rinlari mavjud emas.</p>
+        <p class="text-center text-ink-500">{{ t.no_jobs_yet }}</p>
         {% endfor %}
     </div>
 </section>
+
+{% if daily_jobs %}
+<section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+    <div class="flex items-end justify-between mb-8">
+        <div class="flex items-center gap-3">
+            <span class="w-10 h-10 rounded-2xl bg-amber-100 flex items-center justify-center text-xl">☀️</span>
+            <div>
+                <h2 class="text-2xl font-extrabold text-ink-950">{{ t.daily_jobs_title }}</h2>
+                <p class="text-sm text-ink-500">{{ t.daily_jobs_subtitle }}</p>
+            </div>
+        </div>
+        <div class="hidden sm:flex items-center gap-4">
+            <a href="{% url 'jobs:post_job' %}?turi=kunlik" class="text-amber-600 font-semibold hover:text-amber-700">{{ t.post_daily_job }}</a>
+            <a href="{% url 'jobs:vacancy_list' %}?salary_type=DAILY" class="text-amber-600 font-semibold hover:text-amber-700">{{ t.see_all }} →</a>
+        </div>
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        {% for v in daily_jobs %}
+        <a href="{{ v.get_absolute_url }}" class="reveal group rounded-2xl bg-white p-5 border border-amber-200/60 hover:border-amber-400 hover:shadow-lg hover:shadow-amber-900/5 transition-all{% if v.status == 'CLOSED' %} opacity-60{% endif %}">
+            <div class="flex items-center justify-between mb-4">
+                <div class="w-12 h-12 rounded-2xl bg-amber-50 flex items-center justify-center text-xl{% if v.status == 'CLOSED' %} grayscale{% endif %}">{{ v.category.icon }}</div>
+                {% if v.status == 'CLOSED' %}
+                <span class="px-2 py-0.5 rounded-full bg-ink-950/10 text-ink-500 text-[10px] font-bold">{{ t.badge_closed }}</span>
+                {% else %}
+                <span class="px-2 py-0.5 rounded-full bg-amber-500 text-white text-[10px] font-bold">{{ t.badge_daily }}</span>
+                {% endif %}
+            </div>
+            <h3 class="font-bold text-ink-950 truncate">{{ v.title }}</h3>
+            <p class="text-sm text-ink-500 truncate mt-0.5">{{ v.company_name }}</p>
+            <div class="flex items-center justify-between mt-4 pt-4 border-t border-ink-950/5">
+                <p class="text-sm font-extrabold text-amber-600">{{ v.salary_display }}</p>
+                <span class="w-8 h-8 rounded-full bg-amber-500 text-white shadow-md shadow-amber-500/50 flex items-center justify-center animate-pulse group-hover:animate-none group-hover:scale-110 transition-transform">→</span>
+            </div>
+        </a>
+        {% endfor %}
+    </div>
+</section>
+{% endif %}
 
 <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div class="relative overflow-hidden rounded-3xl bg-teal-600 p-10">
             <span class="text-5xl">🔍</span>
-            <h2 class="text-2xl sm:text-3xl font-extrabold text-white mt-4">Ish qidiryapsizmi?</h2>
-            <p class="text-white/70 mt-3 max-w-xs">Rezyumeingizni joylang — ish beruvchilar sizni topsin.</p>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-white mt-4">{{ t.looking_for_job_title }}</h2>
+            <p class="text-white/70 mt-3 max-w-xs">{{ t.looking_for_job_text }}</p>
             <a href="{% url 'jobs:post_resume' %}" class="inline-flex items-center mt-7 px-6 py-3 rounded-full bg-white text-teal-700 font-bold hover:bg-teal-50 transition-colors">{{ t.nav_post_resume }} →</a>
         </div>
         <div class="relative overflow-hidden rounded-3xl bg-ink-950 p-10">
             <span class="text-5xl">📢</span>
-            <h2 class="text-2xl sm:text-3xl font-extrabold text-white mt-4">Xodim kerakmi?</h2>
-            <p class="text-white/50 mt-3 max-w-xs">Bepul e'lon joylashtiring — nomzodlar sizga murojaat qilsin.</p>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-white mt-4">{{ t.need_staff_title }}</h2>
+            <p class="text-white/50 mt-3 max-w-xs">{{ t.need_staff_text }}</p>
             <a href="{% url 'jobs:post_job' %}" class="inline-flex items-center mt-7 px-6 py-3 rounded-full bg-brand-500 text-white font-bold hover:bg-brand-600 transition-colors">{{ t.nav_post_job }} →</a>
         </div>
     </div>
@@ -150,16 +170,23 @@
 {% if seekers %}
 <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
     <div class="flex items-end justify-between mb-8">
-        <h2 class="text-2xl sm:text-3xl font-extrabold text-ink-900">So'nggi rezyumelar</h2>
-        <a href="{% url 'jobs:seeker_list' %}" class="hidden sm:inline text-brand-600 font-semibold hover:text-brand-700">Barchasi →</a>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-ink-900">{{ t.latest_resumes_title }}</h2>
+        <a href="{% url 'jobs:seeker_list' %}" class="hidden sm:inline text-brand-600 font-semibold hover:text-brand-700">{{ t.see_all }} →</a>
     </div>
     <div class="flex gap-4 overflow-x-auto pb-2 snap-x">
         {% for s in seekers %}
-        <div class="reveal snap-start shrink-0 w-64 rounded-2xl bg-white p-6 border border-ink-950/5 shadow-sm">
-            <div class="w-12 h-12 rounded-full bg-brand-50 flex items-center justify-center text-xl font-bold text-brand-600 mb-4">{{ s.full_name|slice:":1" }}</div>
+        <div class="reveal snap-start shrink-0 w-64 rounded-2xl bg-white p-6 border shadow-sm{% if s.effective_tier == 'VIP' %} border-amber-300 bg-gradient-to-br from-amber-50/70 to-white{% elif s.effective_tier == 'TOP' %} border-amber-200{% else %} border-ink-950/5{% endif %}">
+            <div class="flex items-center justify-between mb-4">
+                <div class="w-12 h-12 rounded-full bg-brand-50 flex items-center justify-center text-xl font-bold text-brand-600">{{ s.full_name|slice:":1" }}</div>
+                {% if s.effective_tier == 'VIP' %}
+                <span class="px-2 py-0.5 rounded-full bg-gradient-to-r from-amber-400 to-amber-500 text-white text-[10px] font-extrabold shadow-sm">👑 VIP</span>
+                {% elif s.effective_tier == 'TOP' %}
+                <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 text-[10px] font-extrabold">▲ TOP</span>
+                {% endif %}
+            </div>
             <h3 class="font-bold text-ink-950">{{ s.full_name }}</h3>
             <p class="text-sm text-ink-500 mt-1">{{ s.desired_position }}</p>
-            <p class="text-xs text-ink-500 mt-2">{{ s.experience_years }} yil tajriba</p>
+            <p class="text-xs text-ink-500 mt-2">{{ s.experience_years }} {{ t.years_experience }}</p>
         </div>
         {% endfor %}
     </div>

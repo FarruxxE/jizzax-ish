@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+{% block title %}Maxfiylik siyosati — JIZZAX ISH{% endblock %}
+{% block content %}
+<section class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+    <p class="text-brand-600 text-sm font-bold tracking-[0.15em] mb-2">HUJJATLAR</p>
+    <h1 class="text-3xl sm:text-4xl font-extrabold text-ink-900">Maxfiylik siyosati</h1>
+    <p class="text-ink-500 mt-3">Oxirgi yangilanish: 2026-yil avgust</p>
+
+    <div class="mt-10 space-y-8 text-ink-700 leading-relaxed">
+        <div>
+            <h2 class="text-lg font-bold text-ink-900 mb-2">1. Qanday ma'lumot to'playmiz</h2>
+            <ul class="list-disc pl-5 space-y-1">
+                <li>Ism-familiya, telefon raqami — ro'yxatdan o'tish va e'lon joylashda</li>
+                <li>Telegram chat ID va foydalanuvchi nomi — bot orqali muloqot uchun</li>
+                <li>Joylagan e'lon/rezyume matni (lavozim, maosh, tajriba va h.k.)</li>
+                <li>Til tanlovi — cookie orqali (UZ/RU/EN)</li>
+            </ul>
+        </div>
+        <div>
+            <h2 class="text-lg font-bold text-ink-900 mb-2">2. Ma'lumotdan qanday foydalanamiz</h2>
+            <p>Ma'lumotlaringiz faqat platforma xizmatlarini ko'rsatish uchun ishlatiladi: e'lonni ko'rsatish, kod orqali kirish, bot bildirishnomalari va admin bilan aloqa. Ma'lumotlaringiz uchinchi shaxslarga sotilmaydi.</p>
+        </div>
+        <div>
+            <h2 class="text-lg font-bold text-ink-900 mb-2">3. Telefon raqamingiz kimga ko'rinadi</h2>
+            <p>Siz joylagan ish o'rni yoki rezyumedagi telefon raqam — saytdagi barcha foydalanuvchilarga ochiq ko'rinadi (bu aloqa uchun zarur). Ro'yxatdan o'tishda kiritgan raqam esa faqat kod orqali kirish uchun ishlatiladi va ochiq ko'rsatilmaydi.</p>
+        </div>
+        <div>
+            <h2 class="text-lg font-bold text-ink-900 mb-2">4. To'lov ma'lumotlari</h2>
+            <p>VIP/TOP xizmatlari uchun to'lov qabul qilinganda, karta ma'lumotlaringiz to'g'ridan-to'g'ri bizga emas, balki xavfsiz to'lov tizimiga (Stripe) yuboriladi — biz karta raqamingizni ko'rmaymiz va saqlamaymiz.</p>
+        </div>
+        <div>
+            <h2 class="text-lg font-bold text-ink-900 mb-2">5. Ma'lumotlaringizni o'chirish</h2>
+            <p>Istalgan payt "Mening e'lonlarim" bo'limidan o'z e'loningizni yoki rezyumeingizni o'chirishingiz mumkin. Hisobingizni butunlay o'chirishni xohlasangiz, admin bilan bog'laning.</p>
+        </div>
+        <div>
+            <h2 class="text-lg font-bold text-ink-900 mb-2">6. Aloqa</h2>
+            <p>Maxfiylik bo'yicha savollar uchun: Telegram <strong>@farrux_erkinovvv</strong> yoki <a href="{% url 'jobs:contact' %}" class="text-brand-600 font-semibold">aloqa sahifasi</a> orqali murojaat qiling.</p>
+        </div>
+    </div>
+</section>
+{% endblock %}

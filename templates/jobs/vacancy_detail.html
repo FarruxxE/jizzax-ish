@@ -1,9 +1,10 @@
 {% extends 'base.html' %}
+{% load i18n_extras %}
 {% block title %}{{ vacancy.title }} — {{ vacancy.company_name }}{% endblock %}
 {% block content %}
 <section class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
     <a href="{% url 'jobs:vacancy_list' %}" class="inline-flex items-center gap-2 text-sm font-semibold text-ink-700 hover:text-brand-600 mb-4">
-        ← Orqaga
+        {{ t.back }}
     </a>
     <div class="flex items-center gap-2 text-sm text-ink-500 mb-6">
         <a href="{% url 'jobs:vacancy_list' %}" class="hover:text-brand-600">{{ t.nav_vacancies }}</a>
@@ -14,9 +15,20 @@
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-10">
         <div class="lg:col-span-2">
             <div class="flex items-center gap-2 mb-3">
-                <span class="px-3 py-1 rounded-full bg-teal-50 text-teal-700 text-xs font-bold">{{ vacancy.category.icon }} {{ vacancy.category.name }}</span>
-                {% if vacancy.is_urgent %}<span class="px-3 py-1 rounded-full bg-brand-500 text-white text-xs font-bold">🔥 TEZKOR</span>{% endif %}
+                <span class="px-3 py-1 rounded-full bg-teal-50 text-teal-700 text-xs font-bold">{{ vacancy.category.icon }} {% cat_name vacancy.category %}</span>
+                {% if vacancy.status == 'CLOSED' %}
+                <span class="px-3 py-1 rounded-full bg-ink-900/10 text-ink-500 text-xs font-bold">🔒 {{ t.badge_closed }}</span>
+                {% elif vacancy.effective_tier == 'VIP' %}
+                <span class="px-3 py-1 rounded-full bg-gradient-to-r from-amber-400 to-amber-500 text-white text-xs font-extrabold shadow-sm">👑 VIP</span>
+                {% elif vacancy.effective_tier == 'TOP' %}
+                <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-700 text-xs font-extrabold">▲ TOP</span>
+                {% elif vacancy.is_urgent %}<span class="px-3 py-1 rounded-full bg-brand-500 text-white text-xs font-bold">🔥 {{ t.urgent_badge }}</span>{% endif %}
             </div>
+            {% if vacancy.status == 'CLOSED' %}
+            <div class="mb-4 rounded-xl bg-ink-950/5 border border-ink-950/10 px-4 py-3 text-sm text-ink-700">
+                {{ t.closed_notice }}
+            </div>
+            {% endif %}
             <h1 class="text-3xl font-extrabold text-ink-900">{{ vacancy.title }}</h1>
             <p class="text-lg text-ink-500 mt-2">{{ vacancy.company_name }}</p>
 
@@ -43,12 +55,19 @@
                     <div class="flex justify-between"><dt class="text-ink-500">{{ t.work_type }}</dt><dd class="font-semibold text-ink-900">{{ vacancy.get_work_type_display }}</dd></div>
                     <div class="flex justify-between"><dt class="text-ink-500">{{ t.schedule }}</dt><dd class="font-semibold text-ink-900 text-right">{{ vacancy.schedule_display }}</dd></div>
                     <div class="flex justify-between"><dt class="text-ink-500">{{ t.address }}</dt><dd class="font-semibold text-ink-900 text-right">{{ vacancy.address }}</dd></div>
-                    <div class="flex justify-between"><dt class="text-ink-500">Ko'rishlar</dt><dd class="font-semibold text-ink-900">{{ vacancy.views_count }}</dd></div>
+                    {% if vacancy.age_range_display %}
+                    <div class="flex justify-between"><dt class="text-ink-500">{{ t.age_range_label }}</dt><dd class="font-semibold text-ink-900">{{ vacancy.age_range_display }}</dd></div>
+                    {% endif %}
+                    <div class="flex justify-between"><dt class="text-ink-500">{{ t.views_count }}</dt><dd class="font-semibold text-ink-900">{{ vacancy.views_count }}</dd></div>
                 </dl>
 
+                {% if vacancy.status == 'CLOSED' %}
+                <div class="mt-6 block text-center px-5 py-3.5 rounded-xl bg-ink-950/5 text-ink-500 font-bold">🔒 {{ t.closed_short }}</div>
+                {% else %}
                 <a href="tel:{{ vacancy.phone|cut:' ' }}" class="mt-6 block text-center px-5 py-3.5 rounded-xl bg-brand-500 text-white font-bold hover:bg-brand-600 transition-colors">📞 {{ vacancy.phone }}</a>
                 {% if vacancy.telegram %}
-                <p class="text-center text-sm text-ink-500 mt-3">Telegram: {{ vacancy.telegram }}</p>
+                <p class="text-center text-sm text-ink-500 mt-3">{{ t.telegram_label }}: {{ vacancy.telegram }}</p>
+                {% endif %}
                 {% endif %}
             </div>
         </aside>

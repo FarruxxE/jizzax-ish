@@ -41,6 +41,9 @@
                 </nav>
 
                 <div class="flex items-center gap-2">
+                    <a href="https://t.me/jizzaxda_ish_bot" target="_blank" rel="noopener" title="Telegram bot" class="hidden sm:flex items-center justify-center w-10 h-10 rounded-full bg-[#229ED9]/10 text-[#229ED9] hover:bg-[#229ED9] hover:text-white transition-colors">
+                        <svg viewBox="0 0 24 24" class="w-5 h-5" fill="currentColor"><path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71l-4.14-3.05-2 1.93c-.24.24-.44.44-.82.44z"/></svg>
+                    </a>
                     <div id="lang-menu" class="relative">
                         <button type="button" id="lang-menu-btn" class="w-10 h-10 rounded-full bg-ink-900/5 hover:bg-ink-900/10 flex items-center justify-center text-sm font-bold text-ink-700 transition-colors">
                             {{ current_lang|upper }}
@@ -143,11 +146,14 @@
                 <h4 class="text-white font-semibold mb-3 text-sm">{{ t.nav_contact }}</h4>
                 <p class="text-sm">📞 <a href="tel:+998904933303" class="hover:text-white">+998 90 493 33 03</a></p>
                 <p class="text-sm mt-2">📱 <a href="https://t.me/farrux_erkinovvv" class="hover:text-white">@farrux_erkinovvv</a></p>
+                <p class="text-sm mt-2">🤖 <a href="https://t.me/jizzaxda_ish_bot" class="hover:text-white">Telegram bot</a></p>
                 <p class="text-sm mt-2">📍 Jizzax shahri</p>
             </div>
         </div>
         <div class="border-t border-white/10 py-4 text-center text-xs">
             © {% now "Y" %} JIZZAX ISH. {{ t.footer_rights }}
+            <span class="mx-1">·</span><a href="{% url 'jobs:terms' %}" class="text-white/30 hover:text-white/60">{{ t.terms_link }}</a>
+            <span class="mx-1">·</span><a href="{% url 'jobs:privacy' %}" class="text-white/30 hover:text-white/60">{{ t.privacy_link }}</a>
             {% if user.is_staff %}
             <span class="mx-1">·</span><a href="{% url 'jobs:admin_dashboard' %}" class="text-white/30 hover:text-white/60">Boshqaruv</a>
             {% endif %}
