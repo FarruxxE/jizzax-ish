@@ -17,16 +17,6 @@
             <p class="text-3xl font-extrabold text-amber-600 mt-1">{{ price|floatformat:0 }} so'm</p>
         </div>
 
-        <div class="mt-6 rounded-2xl bg-ink-950/5 p-6 text-left">
-            <p class="text-sm font-bold text-ink-900 mb-3">1. Shu karta raqamiga o'tkazing:</p>
-            <p class="text-xl font-extrabold text-ink-900 tracking-wider">{{ card_number }}</p>
-            <p class="text-sm text-ink-500 mt-1">{{ card_owner }}</p>
-
-            <p class="text-sm font-bold text-ink-900 mt-5 mb-3">2. Chek skrinshotini yuboring:</p>
-            <p class="text-ink-700">Telegram: <strong>{{ admin_telegram }}</strong></p>
-            <p class="text-xs text-ink-500 mt-1">Ismingizni ({{ seeker.full_name }}) ham qo'shib yuboring — tezroq tasdiqlanadi.</p>
-        </div>
-
         {% if stripe_enabled %}
         <div class="mt-6">
             <a href="{% url 'jobs:stripe_checkout_seeker' seeker.pk %}" class="block w-full rounded-xl bg-[#635bff] text-white font-bold px-4 py-3.5 hover:opacity-90 transition-opacity">💳 Karta bilan to'lash (Stripe test)</a>

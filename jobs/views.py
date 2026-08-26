@@ -18,9 +18,6 @@ from .telegram_notify import notify_new_vacancy, notify_matching_seekers, send_l
 
 staff_required = user_passes_test(lambda u: u.is_active and u.is_staff)
 
-# TODO: haqiqiy Uzcard/Humo karta raqamini shu yerga qo'ying
-PAYMENT_CARD_NUMBER = '0000 0000 0000 0000'
-PAYMENT_CARD_OWNER = 'F. ERKINOV'
 PAYMENT_ADMIN_TELEGRAM = '@farrux_erkinovvv'
 
 TIER_DURATION_DAYS = {
@@ -252,8 +249,6 @@ def payment_pending(request, slug):
     return render(request, 'jobs/payment_pending.html', {
         'vacancy': vacancy,
         'price': price,
-        'card_number': PAYMENT_CARD_NUMBER,
-        'card_owner': PAYMENT_CARD_OWNER,
         'admin_telegram': PAYMENT_ADMIN_TELEGRAM,
         'stripe_enabled': bool(settings.STRIPE_SECRET_KEY),
     })
@@ -345,8 +340,6 @@ def payment_pending_seeker(request, pk):
     return render(request, 'jobs/payment_pending_seeker.html', {
         'seeker': seeker,
         'price': price,
-        'card_number': PAYMENT_CARD_NUMBER,
-        'card_owner': PAYMENT_CARD_OWNER,
         'admin_telegram': PAYMENT_ADMIN_TELEGRAM,
         'stripe_enabled': bool(settings.STRIPE_SECRET_KEY),
     })
