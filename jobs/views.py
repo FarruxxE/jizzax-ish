@@ -241,6 +241,61 @@ def post_job(request):
 
 
 @login_required
+def edit_job(request, slug):
+    vacancy = get_object_or_404(Vacancy, slug=slug, posted_by=request.user)
+    categories = Category.objects.all()
+
+    if request.method == 'POST':
+        title = request.POST.get('title', '').strip()
+        company_name = request.POST.get('company_name', '').strip()
+        category_id = request.POST.get('category')
+        description = request.POST.get('description', '').strip()
+        requirements = request.POST.get('requirements', '').strip()
+        benefits = request.POST.get('benefits', '').strip()
+        salary_type = request.POST.get('salary_type', Vacancy.SALARY_MONTHLY)
+        salary_min = request.POST.get('salary_min') or None
+        salary_max = request.POST.get('salary_max') or None
+        work_type = request.POST.get('work_type', Vacancy.WORK_FULL_TIME)
+        work_start = request.POST.get('work_start') or None
+        work_end = request.POST.get('work_end') or None
+        days_per_week = request.POST.get('days_per_week') or 6
+        age_min = request.POST.get('age_min') or None
+        age_max = request.POST.get('age_max') or None
+        address = request.POST.get('address', '').strip()
+        phone = request.POST.get('phone', '').strip()
+        telegram = request.POST.get('telegram', '').strip()
+
+        category = resolve_category(category_id, request.POST.get('custom_category')) if category_id else None
+
+        if title and company_name and category and description and address and phone:
+            vacancy.title = title
+            vacancy.company_name = company_name
+            vacancy.category = category
+            vacancy.description = description
+            vacancy.requirements = requirements
+            vacancy.benefits = benefits
+            vacancy.salary_type = salary_type
+            vacancy.salary_min = salary_min
+            vacancy.salary_max = salary_max
+            vacancy.work_type = work_type
+            vacancy.work_start = work_start
+            vacancy.work_end = work_end
+            vacancy.days_per_week = days_per_week
+            vacancy.age_min = age_min
+            vacancy.age_max = age_max
+            vacancy.address = address
+            vacancy.phone = phone
+            vacancy.telegram = telegram
+            vacancy.save()
+            messages.success(request, "E'lon muvaffaqiyatli yangilandi!")
+            return redirect(vacancy.get_absolute_url())
+        else:
+            messages.error(request, "Iltimos, barcha majburiy maydonlarni to'ldiring.")
+
+    return render(request, 'jobs/edit_job.html', {'vacancy': vacancy, 'categories': categories})
+
+
+@login_required
 def payment_pending(request, slug):
     vacancy = get_object_or_404(Vacancy, slug=slug, posted_by=request.user)
     if not vacancy.requested_tier:
@@ -478,6 +533,39 @@ def post_resume(request):
         'categories': categories, 'limit_reached': limit_reached,
         'posts_today': posts_today, 'daily_limit': DAILY_POST_LIMIT,
     })
+
+
+@login_required
+def edit_resume(request, pk):
+    seeker = get_object_or_404(JobSeeker, pk=pk, posted_by=request.user)
+    categories = Category.objects.all()
+
+    if request.method == 'POST':
+        full_name = request.POST.get('full_name', '').strip()
+        category_id = request.POST.get('category')
+        desired_position = request.POST.get('desired_position', '').strip()
+        experience_years = request.POST.get('experience_years') or 0
+        expected_salary = request.POST.get('expected_salary') or None
+        phone = request.POST.get('phone', '').strip()
+        bio = request.POST.get('bio', '').strip()
+
+        category = resolve_category(category_id, request.POST.get('custom_category')) if category_id else None
+
+        if full_name and category and desired_position and phone:
+            seeker.full_name = full_name
+            seeker.category = category
+            seeker.desired_position = desired_position
+            seeker.experience_years = experience_years
+            seeker.expected_salary = expected_salary
+            seeker.phone = phone
+            seeker.bio = bio
+            seeker.save()
+            messages.success(request, "Rezyume muvaffaqiyatli yangilandi!")
+            return redirect('jobs:my_postings')
+        else:
+            messages.error(request, "Iltimos, barcha majburiy maydonlarni to'ldiring.")
+
+    return render(request, 'jobs/edit_resume.html', {'seeker': seeker, 'categories': categories})
 
 
 def about(request):

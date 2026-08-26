@@ -1,0 +1,154 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Tahrirlash — JIZZAX ISH{% endblock %}
+{% block content %}
+<section class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+    <a href="{% url 'jobs:my_postings' %}" class="inline-flex items-center gap-2 text-sm font-semibold text-ink-700 hover:text-brand-600 mb-4">← Mening e'lonlarim</a>
+    <h1 class="text-3xl font-extrabold text-ink-900">E'lonni tahrirlash</h1>
+    <p class="text-ink-500 mt-2">Xato yoki eskirgan ma'lumotlarni shu yerda to'g'rilang.</p>
+
+    <form method="post" class="mt-8 space-y-6 bg-white rounded-2xl border border-ink-900/5 shadow-sm p-6 sm:p-8">
+        {% csrf_token %}
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+            <div>
+                <label class="text-sm font-semibold text-ink-700">Lavozim nomi *</label>
+                <input type="text" name="title" required value="{{ vacancy.title }}" class="mt-1.5 w-full rounded-xl border border-ink-900/10 px-4 py-2.5 text-sm">
+            </div>
+            <div>
+                <label class="text-sm font-semibold text-ink-700">Kompaniya nomi *</label>
+                <input type="text" name="company_name" required value="{{ vacancy.company_name }}" class="mt-1.5 w-full rounded-xl border border-ink-900/10 px-4 py-2.5 text-sm">
+            </div>
+        </div>
+
+        <div>
+            <label class="text-sm font-semibold text-ink-700">Yo'nalish *</label>
+            <select name="category" id="category_select" required data-searchable data-placeholder="Yo'nalishni tanlang yoki qidiring" class="mt-1.5 w-full rounded-xl border border-ink-900/10 px-4 py-2.5 text-sm">
+                <option value="">Tanlang</option>
+                {% for c in categories %}
+                <option value="{{ c.id }}" data-keywords="{{ c.keywords }}" {% if c.id == vacancy.category_id %}selected{% endif %}>{{ c.icon }} {{ c.name }}</option>
+                {% endfor %}
+                <option value="boshqa">✏️ Boshqa (o'zim yozaman)</option>
+            </select>
+            <div id="custom_category_wrap" class="hidden mt-2">
+                <input type="text" name="custom_category" placeholder="Masalan: Bog'bon, Tarjimon..." class="w-full rounded-xl border border-ink-900/10 px-4 py-2.5 text-sm">
+            </div>
+        </div>
+
+        <div>
+            <label class="text-sm font-semibold text-ink-700">Ish o'rni haqida ma'lumot *</label>
+            <textarea name="description" required rows="4" class="mt-1.5 w-full rounded-xl border border-ink-900/10 px-4 py-2.5 text-sm">{{ vacancy.description }}</textarea>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+            <div>
+                <label class="text-sm font-semibold text-ink-700">Talablar</label>
+                <textarea name="requirements" rows="3" class="mt-1.5 w-full rounded-xl border border-ink-900/10 px-4 py-2.5 text-sm">{{ vacancy.requirements }}</textarea>
+            </div>
+            <div>
+                <label class="text-sm font-semibold text-ink-700">Imkoniyatlar</label>
+                <textarea name="benefits" rows="3" class="mt-1.5 w-full rounded-xl border border-ink-900/10 px-4 py-2.5 text-sm">{{ vacancy.benefits }}</textarea>
+            </div>
+        </div>
+
+        <div class="border-t border-dashed border-ink-900/10 pt-6">
+            <p class="text-sm font-bold text-ink-900 mb-4">Ish haqi</p>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
+                <div>
+                    <label class="text-sm font-semibold text-ink-700">To'lov turi *</label>
+                    <select name="salary_type" id="salary_type" class="mt-1.5 w-full rounded-xl border border-ink-900/10 px-4 py-2.5 text-sm font-semibold">
+                        <option value="MONTHLY" {% if vacancy.salary_type == 'MONTHLY' %}selected{% endif %}>Oylik</option>
+                        <option value="DAILY" {% if vacancy.salary_type == 'DAILY' %}selected{% endif %}>☀️ Kunlik</option>
+                        <option value="HOURLY" {% if vacancy.salary_type == 'HOURLY' %}selected{% endif %}>Soatlik</option>
+                        <option value="NEGOTIABLE" {% if vacancy.salary_type == 'NEGOTIABLE' %}selected{% endif %}>Kelishilgan holda</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="text-sm font-semibold text-ink-700">Dan (so'm)</label>
+                    <input type="number" name="salary_min" min="0" step="1000" value="{{ vacancy.salary_min|default_if_none:'' }}" class="mt-1.5 w-full rounded-xl border border-ink-900/10 px-4 py-2.5 text-sm">
+                </div>
+                <div>
+                    <label class="text-sm font-semibold text-ink-700">Gacha (so'm)</label>
+                    <input type="number" name="salary_max" min="0" step="1000" value="{{ vacancy.salary_max|default_if_none:'' }}" class="mt-1.5 w-full rounded-xl border border-ink-900/10 px-4 py-2.5 text-sm">
+                </div>
+            </div>
+        </div>
+
+        <div class="border-t border-dashed border-ink-900/10 pt-6">
+            <p class="text-sm font-bold text-ink-900 mb-4">Ish jadvali</p>
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-5">
+                <div>
+                    <label class="text-sm font-semibold text-ink-700">Ish turi</label>
+                    <select name="work_type" class="mt-1.5 w-full rounded-xl border border-ink-900/10 px-4 py-2.5 text-sm">
+                        <option value="FULL_TIME" {% if vacancy.work_type == 'FULL_TIME' %}selected{% endif %}>To'liq stavka</option>
+                        <option value="PART_TIME" {% if vacancy.work_type == 'PART_TIME' %}selected{% endif %}>Yarim stavka</option>
+                        <option value="SHIFT" {% if vacancy.work_type == 'SHIFT' %}selected{% endif %}>Smenali</option>
+                        <option value="REMOTE" {% if vacancy.work_type == 'REMOTE' %}selected{% endif %}>Masofaviy</option>
+                        <option value="INTERNSHIP" {% if vacancy.work_type == 'INTERNSHIP' %}selected{% endif %}>Amaliyot/stajirovka</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="text-sm font-semibold text-ink-700">Boshlanish vaqti</label>
+                    <input type="time" name="work_start" value="{{ vacancy.work_start|time:'H:i'|default:'09:00' }}" class="mt-1.5 w-full rounded-xl border border-ink-900/10 px-4 py-2.5 text-sm">
+                </div>
+                <div>
+                    <label class="text-sm font-semibold text-ink-700">Tugash vaqti</label>
+                    <input type="time" name="work_end" value="{{ vacancy.work_end|time:'H:i'|default:'18:00' }}" class="mt-1.5 w-full rounded-xl border border-ink-900/10 px-4 py-2.5 text-sm">
+                </div>
+                <div>
+                    <label class="text-sm font-semibold text-ink-700">Haftada necha kun</label>
+                    <input type="number" name="days_per_week" min="1" max="7" value="{{ vacancy.days_per_week }}" class="mt-1.5 w-full rounded-xl border border-ink-900/10 px-4 py-2.5 text-sm">
+                </div>
+            </div>
+        </div>
+
+        <div class="border-t border-dashed border-ink-900/10 pt-6">
+            <p class="text-sm font-bold text-ink-900 mb-4">Yosh chegarasi (ixtiyoriy)</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <div>
+                    <label class="text-sm font-semibold text-ink-700">Yoshdan</label>
+                    <input type="number" name="age_min" min="14" max="80" value="{{ vacancy.age_min|default_if_none:'' }}" class="mt-1.5 w-full rounded-xl border border-ink-900/10 px-4 py-2.5 text-sm">
+                </div>
+                <div>
+                    <label class="text-sm font-semibold text-ink-700">Yoshgacha</label>
+                    <input type="number" name="age_max" min="14" max="80" value="{{ vacancy.age_max|default_if_none:'' }}" class="mt-1.5 w-full rounded-xl border border-ink-900/10 px-4 py-2.5 text-sm">
+                </div>
+            </div>
+        </div>
+
+        <div class="border-t border-dashed border-ink-900/10 pt-6 grid grid-cols-1 sm:grid-cols-2 gap-5">
+            <div class="sm:col-span-2">
+                <label class="text-sm font-semibold text-ink-700">Manzil *</label>
+                <input type="text" name="address" required value="{{ vacancy.address }}" class="mt-1.5 w-full rounded-xl border border-ink-900/10 px-4 py-2.5 text-sm">
+            </div>
+            <div>
+                <label class="text-sm font-semibold text-ink-700">Telefon raqami *</label>
+                <input type="tel" name="phone" required value="{{ vacancy.phone }}" class="mt-1.5 w-full rounded-xl border border-ink-900/10 px-4 py-2.5 text-sm">
+            </div>
+            <div>
+                <label class="text-sm font-semibold text-ink-700">Telegram (ixtiyoriy)</label>
+                <input type="text" name="telegram" value="{{ vacancy.telegram }}" placeholder="@kompaniya" class="mt-1.5 w-full rounded-xl border border-ink-900/10 px-4 py-2.5 text-sm">
+            </div>
+        </div>
+
+        <button type="submit" class="w-full rounded-xl bg-brand-500 text-white font-bold px-4 py-3.5 hover:bg-brand-600 transition-colors">O'zgarishlarni saqlash</button>
+    </form>
+</section>
+<script>
+(function () {
+    var categorySelect = document.getElementById('category_select');
+    var customWrap = document.getElementById('custom_category_wrap');
+    var customInput = customWrap.querySelector('input');
+    categorySelect.addEventListener('change', function () {
+        if (categorySelect.value === 'boshqa') {
+            customWrap.classList.remove('hidden');
+            customInput.required = true;
+        } else {
+            customWrap.classList.add('hidden');
+            customInput.required = false;
+        }
+    });
+})();
+</script>
+<script src="{% static 'js/searchable-select.js' %}"></script>
+{% endblock %}

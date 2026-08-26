@@ -40,6 +40,7 @@
                     <button type="submit" class="shrink-0 px-3 py-2 rounded-full bg-ink-900/5 text-ink-500 text-xs font-bold hover:bg-ink-900/10 transition-colors">○ Faolsiz</button>
                     {% endif %}
                 </form>
+                <a href="{% url 'jobs:edit_job' v.slug %}" class="px-3 py-2 rounded-lg text-ink-700 text-sm font-semibold hover:bg-ink-900/5">✏️ Tahrirlash</a>
                 <form method="post" action="{% url 'jobs:delete_vacancy' v.slug %}" onsubmit="return confirm('Rostdan ham o\'chirilsinmi?');">
                     {% csrf_token %}
                     <button type="submit" class="px-3 py-2 rounded-lg text-red-600 text-sm font-semibold hover:bg-red-50">O'chirish</button>
@@ -77,6 +78,7 @@
                         <button type="submit" name="tier" value="VIP" class="px-2 py-1 rounded-full {% if s.effective_tier == 'VIP' or s.requested_tier == 'VIP' %}ring-2 ring-amber-600{% endif %} bg-gradient-to-r from-amber-400 to-amber-500 text-white text-[11px] font-bold hover:opacity-90 transition-opacity">👑 VIP</button>
                     </form>
                 </div>
+                <a href="{% url 'jobs:edit_resume' s.pk %}" class="px-3 py-2 rounded-lg text-ink-700 text-sm font-semibold hover:bg-ink-900/5">✏️ Tahrirlash</a>
                 <form method="post" action="{% url 'jobs:delete_seeker' s.pk %}" onsubmit="return confirm('Rostdan ham o\'chirilsinmi?');">
                     {% csrf_token %}
                     <button type="submit" class="px-3 py-2 rounded-lg text-red-600 text-sm font-semibold hover:bg-red-50">O'chirish</button>

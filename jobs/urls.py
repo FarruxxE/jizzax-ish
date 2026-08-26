@@ -33,8 +33,10 @@ urlpatterns = [
     path('vakansiyalar/<slug:slug>/ochirish/', views.delete_vacancy, name='delete_vacancy'),
     path('vakansiyalar/<slug:slug>/holat/', views.toggle_vacancy, name='toggle_vacancy'),
     path('vakansiyalar/<slug:slug>/tarif-oshirish/', views.upgrade_tier, name='upgrade_tier'),
+    path('vakansiyalar/<slug:slug>/tahrirlash/', views.edit_job, name='edit_job'),
     path('rezyume/<int:pk>/ochirish/', views.delete_seeker, name='delete_seeker'),
     path('rezyume/<int:pk>/tarif-oshirish/', views.upgrade_tier_seeker, name='upgrade_tier_seeker'),
+    path('rezyume/<int:pk>/tahrirlash/', views.edit_resume, name='edit_resume'),
 
     path('boshqaruv/', views.admin_dashboard, name='admin_dashboard'),
     path('boshqaruv/vakansiyalar/', views.admin_vacancies, name='admin_vacancies'),
