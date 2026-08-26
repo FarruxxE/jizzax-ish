@@ -82,6 +82,7 @@ class Vacancy(models.Model):
     work_start = models.TimeField(null=True, blank=True)
     work_end = models.TimeField(null=True, blank=True)
     days_per_week = models.PositiveSmallIntegerField(default=6)
+    positions_count = models.PositiveSmallIntegerField(default=1)
 
     address = models.CharField(max_length=255)
 

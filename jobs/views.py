@@ -179,6 +179,7 @@ def post_job(request):
         work_start = request.POST.get('work_start') or None
         work_end = request.POST.get('work_end') or None
         days_per_week = request.POST.get('days_per_week') or 6
+        positions_count = request.POST.get('positions_count') or 1
         age_min = request.POST.get('age_min') or None
         age_max = request.POST.get('age_max') or None
         address = request.POST.get('address', '').strip()
@@ -203,7 +204,8 @@ def post_job(request):
                 description=description, requirements=requirements, benefits=benefits,
                 salary_type=salary_type, salary_min=salary_min, salary_max=salary_max,
                 work_type=work_type, work_start=work_start, work_end=work_end,
-                days_per_week=days_per_week, age_min=age_min, age_max=age_max,
+                days_per_week=days_per_week, positions_count=positions_count,
+                age_min=age_min, age_max=age_max,
                 address=address, phone=phone, telegram=telegram,
                 posted_by=request.user,
                 requested_tier=tier_choice if tier_choice != Vacancy.TIER_FREE else None,
@@ -259,6 +261,7 @@ def edit_job(request, slug):
         work_start = request.POST.get('work_start') or None
         work_end = request.POST.get('work_end') or None
         days_per_week = request.POST.get('days_per_week') or 6
+        positions_count = request.POST.get('positions_count') or 1
         age_min = request.POST.get('age_min') or None
         age_max = request.POST.get('age_max') or None
         address = request.POST.get('address', '').strip()
@@ -281,6 +284,7 @@ def edit_job(request, slug):
             vacancy.work_start = work_start
             vacancy.work_end = work_end
             vacancy.days_per_week = days_per_week
+            vacancy.positions_count = positions_count
             vacancy.age_min = age_min
             vacancy.age_max = age_max
             vacancy.address = address
